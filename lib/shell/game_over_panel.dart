@@ -102,7 +102,7 @@ class GameOverPanel extends StatelessWidget {
         return Opacity(opacity: t, child: child);
       },
       child: Material(
-        color: const Color(0xF00B1028),
+        color: const Color(0xF004182C),
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ink">#FF1B2430</color>
-    <color name="ic_launcher_background">#06142c</color>
+    <color name="ic_launcher_background">#04182c</color>
     <!-- ReefyColors.inkDeep: the animated splash starts on this color. -->
-    <color name="splash_background">#FF0B1028</color>
+    <color name="splash_background">#FF04182C</color>
     <color name="notification_accent">#FFFFC83D</color>
 </resources>

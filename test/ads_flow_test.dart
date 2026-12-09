@@ -1,5 +1,8 @@
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:reefy/game/reefy_playfield.dart';
 import 'package:reefy/rules/object_color.dart';
@@ -8,8 +11,6 @@ import 'package:reefy/services/ad_policy.dart';
 import 'package:reefy/services/analytics.dart';
 import 'package:reefy/services/reefy_services.dart';
 import 'package:reefy/shell/reefy_app.dart';
-
-int _pointer = 1000;
 
 void main() {
   Future<(ReefyServices, LocalAdGateway, ReefyPlayfield)> startRound(
@@ -52,12 +53,12 @@ void main() {
   Future<void> lose(WidgetTester tester, ReefyPlayfield game) async {
     game.round.objects.clear();
     for (var i = 0; i < 4; i++) {
-      game.round.spawn(color: ObjectColor.blue, position: 0.3);
-      game.pressContainer(_pointer++, ObjectColor.blue);
+      eat(game.round, ObjectColor.blue);
+      game.syncHud();
     }
     for (var i = 0; i < 10 && !game.round.isGameOver; i++) {
-      game.round.spawn(color: ObjectColor.red, position: 0.3);
-      game.pressContainer(_pointer++, ObjectColor.blue);
+      hurt(game.round);
+      game.syncHud();
     }
     expect(game.round.isGameOver, isTrue);
     game.syncHud();
@@ -74,7 +75,7 @@ void main() {
 
     // The offer comes before the results, and nothing is settled yet.
     expect(find.text('One more life?'), findsOneWidget);
-    expect(find.text('Round over'), findsNothing);
+    expect(find.text('Swim over'), findsNothing);
     final int gamesBefore = services.progress.save.totalGames;
 
     await tester.tap(find.text('Continue · watch ad'));
@@ -91,7 +92,7 @@ void main() {
     await lose(tester, game);
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('One more life?'), findsNothing);
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
     expect(services.progress.save.totalGames, gamesBefore + 1);
 
     // Double coins once, then the button goes away.
@@ -119,7 +120,7 @@ void main() {
     await tester.tap(find.text('No, thanks'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
 
     await tester.tap(find.text('Play again'));
     await tester.pump();
@@ -138,7 +139,7 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('One more life?'), findsNothing);
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
   });
 
   testWidgets('with no video loaded there is no offer and no ad button', (
@@ -151,7 +152,7 @@ void main() {
     await lose(tester, game);
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('One more life?'), findsNothing);
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
     expect(find.text('Double coins · watch ad'), findsNothing);
   });
 }

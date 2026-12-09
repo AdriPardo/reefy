@@ -176,18 +176,18 @@ const int maxLanes = 4;
 ///
 /// The round never brings two of these in together: each waits until the
 /// previous one has had `RoundConfig.noveltyGap` seconds of play.
+/// Reefy's schedule. One novelty at a time, friendliest first: pearls, a
+/// new species, shoals, jellyfish, golden fish, pufferfish, then currents.
+/// Speed keeps growing on top of this with no ceiling.
 const List<DifficultyStep> defaultDifficultySteps = <DifficultyStep>[
-  DifficultyStep(atSeconds: 22, unlock: ObjectKind.wild),
-  DifficultyStep(atSeconds: 35, colors: 4),
-  DifficultyStep(atSeconds: 45, lanes: 2),
-  DifficultyStep(atSeconds: 60, wave: 2),
-  DifficultyStep(atSeconds: 78, unlock: ObjectKind.bomb),
+  DifficultyStep(atSeconds: 18, unlock: ObjectKind.coin),
+  DifficultyStep(atSeconds: 32, colors: 4),
+  DifficultyStep(atSeconds: 46, wave: 2),
+  DifficultyStep(atSeconds: 62, unlock: ObjectKind.bomb),
+  DifficultyStep(atSeconds: 82, unlock: ObjectKind.wild),
   DifficultyStep(atSeconds: 100, colors: 5),
-  DifficultyStep(atSeconds: 110, lanes: 3),
-  DifficultyStep(atSeconds: 130, unlock: ObjectKind.coin),
-  DifficultyStep(atSeconds: 150, unlock: ObjectKind.chameleon),
-  DifficultyStep(atSeconds: 165, wave: 3),
-  DifficultyStep(atSeconds: 180, lanes: 4),
-  DifficultyStep(atSeconds: 210, swaps: true),
-  DifficultyStep(atSeconds: 250, wave: 4),
+  DifficultyStep(atSeconds: 120, unlock: ObjectKind.chameleon),
+  DifficultyStep(atSeconds: 145, wave: 3),
+  DifficultyStep(atSeconds: 170, swaps: true),
+  DifficultyStep(atSeconds: 205, wave: 4),
 ];

@@ -12,8 +12,7 @@ abstract final class AdConfig {
   // Production ad units. Used only in release builds.
   static const String _androidInterstitial = '';
   static const String _androidRewarded = '';
-  static const String _iosInterstitial =
-      '';
+  static const String _iosInterstitial = '';
   static const String _iosRewarded = '';
 
   // Google's public test units. Safe to load as often as you like.

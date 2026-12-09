@@ -1,1 +1,1 @@
-REEFY now plays on tablets, with the layout scaled up to fill the screen. Weekly leagues now seat you in next week's league automatically. Improvements and fixes.
+First release of REEFY. Dive in!

@@ -1,25 +1,24 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:reefy/progression/player_save.dart';
 import 'package:reefy/progression/skill.dart';
 import 'package:reefy/rules/adaptive_pace.dart';
-import 'package:reefy/rules/belt_object.dart';
-import 'package:reefy/rules/object_color.dart';
 import 'package:reefy/rules/round.dart';
 import 'package:reefy/rules/round_config.dart';
 import 'package:reefy/rules/round_result.dart';
 
-/// A simple player: sorts the lead object once it passes [reactAt] and they
-/// are ready again ([reaction] seconds after their last tap). Each extra color
-/// beyond two and a second belt add [slip] to the chance of a wrong bin.
-/// Bombs are let go.
+/// A simulated swimmer. Every [reaction] seconds it picks a new heading:
+/// with chance [accuracy] the autopilot's, otherwise a random spot. [care] is
+/// the chance it notices a danger in its way.
 RoundResult simulate({
   required PaceConfig pace,
   required double accuracy,
-  required double reactAt,
-  double reaction = 0,
-  double slip = 0,
+  double reaction = 0.1,
+  double care = 1,
   int seed = 1,
   double limit = 600,
 }) {
@@ -29,32 +28,17 @@ RoundResult simulate({
     random: Random(seed),
   );
   round.begin();
-  int? decided;
   double readyAt = 0;
   for (double t = 0; t < limit && !round.isGameOver; t += 1 / 60) {
+    if (t >= readyAt) {
+      readyAt = t + reaction;
+      if (dice.nextDouble() < accuracy) {
+        autopilot(round, care: care, dice: dice);
+      } else {
+        round.steer(dice.nextDouble(), 0.4 + dice.nextDouble() * 0.5);
+      }
+    }
     round.tick(1 / 60);
-    final BeltObject? lead = round.lead;
-    if (lead == null ||
-        lead.position < reactAt ||
-        decided == lead.id ||
-        t < readyAt) {
-      continue;
-    }
-    decided = lead.id;
-    if (lead.kind == ObjectKind.bomb) {
-      continue;
-    }
-    readyAt = t + reaction;
-    final double chance =
-        accuracy - slip * (round.activeColors - 2 + round.lanes - 1);
-    if (dice.nextDouble() < chance) {
-      round.classify(lead.color);
-    } else {
-      final List<ObjectColor> others = round.colors
-          .where((ObjectColor c) => c != lead.color)
-          .toList();
-      round.classify(others[dice.nextInt(others.length)]);
-    }
   }
   return round.toResult();
 }
@@ -65,10 +49,9 @@ double weakPlayer(PaceConfig pace) {
   for (var seed = 1; seed <= 12; seed++) {
     total += simulate(
       pace: pace,
-      accuracy: 1,
-      reactAt: 0.3,
-      reaction: 1.3,
-      slip: 0.01,
+      accuracy: 0.75,
+      reaction: 0.6,
+      care: 0.6,
       seed: seed,
     ).durationSeconds;
   }
@@ -143,19 +126,22 @@ void main() {
 
   group('rounds with a simulated player', () {
     test('a strong player meets the hard part sooner', () {
-      final RoundResult fixed = simulate(
-        pace: PaceConfig.fixed,
-        accuracy: 1,
-        reactAt: 0.75,
-        limit: 90,
-      );
-      final RoundResult adaptive = simulate(
-        pace: const PaceConfig(adaptive: true),
-        accuracy: 1,
-        reactAt: 0.75,
-        limit: 90,
-      );
-      expect(adaptive.reachedClock, greaterThan(fixed.reachedClock * 1.3));
+      double reached(PaceConfig pace) {
+        var total = 0.0;
+        for (var seed = 1; seed <= 6; seed++) {
+          total += simulate(
+            pace: pace,
+            accuracy: 1,
+            seed: seed,
+            limit: 60,
+          ).reachedClock;
+        }
+        return total / 6;
+      }
+
+      final double fixed = reached(PaceConfig.fixed);
+      final double adaptive = reached(const PaceConfig(adaptive: true));
+      expect(adaptive, greaterThan(fixed * 1.15));
     });
 
     test('a weak player lasts longer than on the fixed schedule', () {
@@ -265,7 +251,6 @@ void main() {
       final Round round = Round(
         config: const RoundConfig(
           spawnInterval: 1000,
-          beltLength: 1000,
           pace: PaceConfig(startSpeed: 1.5),
         ),
       )..begin();

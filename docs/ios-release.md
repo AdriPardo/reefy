@@ -118,8 +118,8 @@ The six shots are the menu, a late round on four belts, a new-color splash, achi
 
 Privacy and support are live. Do not use `reefy-app.pages.dev` without the `-5wa` suffix; that host belongs to someone else.
 
-- Privacy: `https://reefy-app-5wa.pages.dev/privacy/`
-- Support: `https://reefy-app-5wa.pages.dev/support/`
+- Privacy: `https://reefy-app.pages.dev/privacy/`
+- Support: `https://reefy-app.pages.dev/support/`
 
 Those URLs are in `privacy_url.txt` and `support_url.txt` for `es-ES` and `en-US`. There is no marketing URL. The upload lane still requires the workflow inputs and rejects a placeholder host. Pass the same two URLs when you start **iOS metadata**.
 
@@ -153,8 +153,8 @@ Inputs:
 
 Inputs are prefilled, so Run workflow is enough:
 
-- `privacy_policy_url` — `https://reefy-app-5wa.pages.dev/privacy/`
-- `support_url` — `https://reefy-app-5wa.pages.dev/support/`
+- `privacy_policy_url` — `https://reefy-app.pages.dev/privacy/`
+- `support_url` — `https://reefy-app.pages.dev/support/`
 
 Same three API secrets as TestFlight. The key still needs the **Admin** role.
 

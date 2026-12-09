@@ -51,11 +51,11 @@ flutter_launcher_icons:
   ios: true
   image_path: assets/branding/app_icon.png
   min_sdk_android: 24
-  adaptive_icon_background: "#06142c"
+  adaptive_icon_background: "#04182c"
   adaptive_icon_foreground: assets/branding/app_icon.png
   remove_alpha_ios: true
   # Navy field of the source art. Used only if an iOS icon still has alpha.
-  background_color_ios: "#06142c"
+  background_color_ios: "#04182c"
 
 flutter:
   uses-material-design: true

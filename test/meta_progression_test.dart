@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:reefy/game/presentation.dart';
 import 'package:reefy/progression/achievements.dart';
 import 'package:reefy/progression/clock.dart';
@@ -18,8 +21,7 @@ Round sortedRound(int count) {
   )..begin();
   round.objects.clear();
   for (var i = 0; i < count; i++) {
-    round.spawn(color: ObjectColor.red, position: 0.2);
-    round.classify(ObjectColor.red);
+    eat(round, ObjectColor.red);
   }
   return round;
 }

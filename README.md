@@ -1,8 +1,25 @@
 # REEFY
 
-A simple game. One more round.
+Eat. Grow. Dodge. One more dive.
 
-REEFY is a portrait casual game for iOS and Android. Colored objects travel down a conveyor. Three containers sit at the bottom: red, blue, and yellow. The player taps the container that matches the object closest to the end.
+REEFY is a portrait endless game for iOS and Android, built with Flutter and
+Flame. Drag to guide your fish through the reef. Eat fish smaller than you to
+grow, dodge the bigger ones, and keep your belly full. The sea speeds up with
+no ceiling, and new things (pearl fish, species, shoals, jellyfish, golden
+fish, pufferfish, currents) arrive one at a time. Combos lead to frenzy, where
+you can eat anything for a few seconds.
+
+It shares its shell with its sibling game Tangle: levels, daily rewards and
+streak, missions, achievements and titles, the coin shop, weekly leagues and
+rankings, AdMob ads, in-app purchases, push reminders and the animated splash
+with the permission flow.
+
+What is still needed before release (Firebase, AdMob, store apps and repo
+secrets): `docs/reefy-launch-setup.md`.
+
+The rules live in `lib/rules` (`round.dart`, `round_config.dart`,
+`difficulty.dart`); drawing in `lib/game` (`reefy_playfield.dart`,
+`fish_art.dart`).
 
 ## Engine change
 

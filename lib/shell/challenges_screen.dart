@@ -288,9 +288,7 @@ class _ChallengesTab extends StatelessWidget {
                   horizontal: 14,
                   vertical: 12,
                 ),
-                color: complete
-                    ? const Color(0xFF1D3B45)
-                    : ReefyColors.surface,
+                color: complete ? const Color(0xFF1D3B45) : ReefyColors.surface,
                 border: complete ? ReefyColors.mint : null,
                 child: Row(
                   children: <Widget>[

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:reefy/game/fish_art.dart';
 import 'package:reefy/game/presentation.dart';
 import 'package:reefy/progression/cosmetics.dart';
+import 'package:reefy/rules/object_color.dart';
 import 'package:reefy/shell/strings.dart';
 import 'package:reefy/shell/reefy_colors.dart';
 import 'package:reefy/shell/reefy_widgets.dart';
@@ -114,53 +116,25 @@ class _ShapePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint paint = Paint()..color = ReefyColors.sorting[0];
-    final Rect rect = Offset.zero & size;
-    final Rect inner = rect.deflate(6);
-    switch (id) {
-      case CosmeticIds.skinRound:
-        canvas.drawCircle(rect.center, inner.width / 2, paint);
-      case CosmeticIds.skinDiamond:
-        canvas.drawPath(
-          Path()
-            ..moveTo(inner.center.dx, inner.top)
-            ..lineTo(inner.right, inner.center.dy)
-            ..lineTo(inner.center.dx, inner.bottom)
-            ..lineTo(inner.left, inner.center.dy)
-            ..close(),
-          paint,
-        );
-      case CosmeticIds.skinHexagon:
-        final Path p = Path();
-        for (var i = 0; i < 6; i++) {
-          final double a = 3.14159 / 6 + i * 3.14159 / 3;
-          final Offset o =
-              inner.center + Offset.fromDirection(a, inner.width / 2);
-          i == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
-        }
-        canvas.drawPath(p..close(), paint);
-      case CosmeticIds.skinStar:
-        final Path p = Path();
-        for (var i = 0; i < 10; i++) {
-          final double a = -3.14159 / 2 + i * 3.14159 / 5;
-          final double r = i.isEven ? inner.width / 2 : inner.width / 4.4;
-          final Offset o = inner.center + Offset.fromDirection(a, r);
-          i == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
-        }
-        canvas.drawPath(p..close(), paint);
-      default:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(
-              center: rect.center,
-              width: inner.width,
-              height: inner.height * 0.8,
-            ),
-            const Radius.circular(10),
-          ),
-          paint,
-        );
-    }
+    final Rect inner = (Offset.zero & size).deflate(4);
+    final ObjectShape shape = switch (id) {
+      CosmeticIds.skinRound => ObjectShape.circle,
+      CosmeticIds.skinDiamond => ObjectShape.diamond,
+      CosmeticIds.skinHexagon => ObjectShape.hexagon,
+      CosmeticIds.skinStar => ObjectShape.star,
+      _ => ObjectShape.rounded,
+    };
+    ObjectArt.draw(
+      canvas,
+      Rect.fromCenter(
+        center: inner.center,
+        width: inner.width,
+        height: inner.height * 0.8,
+      ),
+      shape,
+      ObjectColor.red,
+      ObjectKind.normal,
+    );
   }
 
   @override

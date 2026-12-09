@@ -5,6 +5,9 @@ import 'dart:ui' as ui;
 import 'package:flame/game.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:reefy/game/reefy_playfield.dart';
 import 'package:reefy/progression/clock.dart';
@@ -12,7 +15,6 @@ import 'package:reefy/progression/cosmetics.dart';
 import 'package:reefy/progression/missions.dart';
 import 'package:reefy/progression/player_progress.dart';
 import 'package:reefy/progression/player_save.dart';
-import 'package:reefy/rules/belt_object.dart';
 import 'package:reefy/rules/object_color.dart';
 import 'package:reefy/services/analytics.dart';
 import 'package:reefy/services/reefy_services.dart';
@@ -73,7 +75,7 @@ void main() {
       final List<_Shot> shots = <_Shot>[
         _Shot(
           '01_menu',
-          s.es ? 'Otra ronda' : 'One more round',
+          s.es ? 'Otra inmersión' : 'One more dive',
           s.es ? 'Título, racha y logros.' : 'A title, a streak, and goals.',
           (WidgetTester tester) async {
             await _boot(tester);
@@ -81,10 +83,10 @@ void main() {
         ),
         _Shot(
           '02_play',
-          s.es ? 'Cuatro cintas' : 'Four belts',
+          s.es ? 'Come y crece' : 'Eat and grow',
           s.es
-              ? 'Clasifica el más cercano al final.'
-              : 'Sort the one closest to the end.',
+              ? 'Cómete los pequeños, esquiva los grandes.'
+              : 'Eat the small ones, dodge the big ones.',
           (WidgetTester tester) async {
             await _openPlay(tester, s);
             final ReefyPlayfield game = _playfield(tester);
@@ -98,10 +100,10 @@ void main() {
         ),
         _Shot(
           '03_splash',
-          s.es ? 'Nuevo color' : 'A new color',
+          s.es ? 'Peces nuevos' : 'New fish',
           s.es
-              ? 'Y un cubo nuevo a la derecha.'
-              : 'And a new bin on the right.',
+              ? 'Las sorpresas llegan de una en una.'
+              : 'Surprises arrive one at a time.',
           (WidgetTester tester) async {
             await _openPlay(tester, s);
             final ReefyPlayfield game = _playfield(tester);
@@ -125,8 +127,8 @@ void main() {
           '05_shop',
           s.es ? 'Oferta del día' : 'Deal of the day',
           s.es
-              ? 'Estilos por monedas. Nada cambia las reglas.'
-              : 'Looks for coins. The rules stay the same.',
+              ? 'Temas, peces y potenciadores.'
+              : 'Themes, fish and boosters.',
           (WidgetTester tester) async {
             await _boot(tester);
             await tester.tap(find.text(s.shop));
@@ -255,18 +257,10 @@ Future<void> _reach(
   ReefyPlayfield game,
   double clock,
 ) async {
-  var pointer = 1000;
   while (game.round.difficultyClock < clock && !game.round.isGameOver) {
     for (var step = 0; step < 25; step++) {
       game.update(0.02);
-      final BeltObject? lead = game.round.lead;
-      if (lead != null &&
-          lead.kind != ObjectKind.bomb &&
-          lead.position > 0.74) {
-        game.pressContainer(pointer, lead.color);
-        game.releasePointer(pointer);
-        pointer += 1;
-      }
+      autopilot(game.round);
     }
     game.round.lives = 3;
     await tester.pump(const Duration(milliseconds: 1));
@@ -288,8 +282,9 @@ void _fillBelts(ReefyPlayfield game) {
   for (var i = 0; i < colors.length; i++) {
     game.round.spawn(
       color: colors[i],
-      lane: i % 4,
-      position: 0.18 + (i ~/ 4) * 0.38 + (i % 4) * 0.04,
+      x: 0.15 + (i % 4) * 0.23,
+      y: 0.12 + (i ~/ 4) * 0.3 + (i % 4) * 0.04,
+      sizeFactor: i == 6 ? 1.8 : 0.45 + (i % 3) * 0.15,
       kind: i == 3 ? ObjectKind.wild : ObjectKind.normal,
     );
   }
