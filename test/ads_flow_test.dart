@@ -1,5 +1,8 @@
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:reefy/game/reefy_playfield.dart';
 import 'package:reefy/rules/object_color.dart';
@@ -8,8 +11,6 @@ import 'package:reefy/services/ad_policy.dart';
 import 'package:reefy/services/analytics.dart';
 import 'package:reefy/services/reefy_services.dart';
 import 'package:reefy/shell/reefy_app.dart';
-
-int _pointer = 1000;
 
 void main() {
   Future<(ReefyServices, LocalAdGateway, ReefyPlayfield)> startRound(
@@ -52,12 +53,12 @@ void main() {
   Future<void> lose(WidgetTester tester, ReefyPlayfield game) async {
     game.round.objects.clear();
     for (var i = 0; i < 4; i++) {
-      game.round.spawn(color: ObjectColor.blue, position: 0.3);
-      game.pressContainer(_pointer++, ObjectColor.blue);
+      eat(game.round, ObjectColor.blue);
+      game.syncHud();
     }
     for (var i = 0; i < 10 && !game.round.isGameOver; i++) {
-      game.round.spawn(color: ObjectColor.red, position: 0.3);
-      game.pressContainer(_pointer++, ObjectColor.blue);
+      hurt(game.round);
+      game.syncHud();
     }
     expect(game.round.isGameOver, isTrue);
     game.syncHud();

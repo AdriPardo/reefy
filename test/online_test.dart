@@ -285,13 +285,12 @@ void main() {
   });
 
   group('services', () {
-    ReefyServices build(FakeOnline online, {PlayerSave? save}) =>
-        ReefyServices(
-          progress: PlayerProgress(initial: save),
-          analytics: const NoOpAnalytics(),
-          online: online,
-          trackSession: false,
-        );
+    ReefyServices build(FakeOnline online, {PlayerSave? save}) => ReefyServices(
+      progress: PlayerProgress(initial: save),
+      analytics: const NoOpAnalytics(),
+      online: online,
+      trackSession: false,
+    );
 
     test('nothing online runs before the player opts in', () async {
       final FakeOnline online = FakeOnline();

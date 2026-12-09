@@ -5,6 +5,9 @@ import 'dart:ui' as ui;
 import 'package:flame/game.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:reefy/game/reefy_playfield.dart';
 import 'package:reefy/online/calendar.dart';
@@ -12,8 +15,6 @@ import 'package:reefy/online/online_models.dart';
 import 'package:reefy/online/online_service.dart';
 import 'package:reefy/progression/player_progress.dart';
 import 'package:reefy/progression/player_save.dart';
-import 'package:reefy/rules/belt_object.dart';
-import 'package:reefy/rules/object_color.dart';
 import 'package:reefy/services/ad_gateway.dart';
 import 'package:reefy/services/analytics.dart';
 import 'package:reefy/services/catalog.dart';
@@ -137,17 +138,9 @@ void main() {
   /// Plays the round forward perfectly without rendering, sorting each lead
   /// object late (in the perfect zone) and letting bombs pass.
   void autoplay(ReefyPlayfield game, double seconds) {
-    var pointer = 1000;
     for (double t = 0; t < seconds; t += 0.02) {
       game.update(0.02);
-      final BeltObject? lead = game.round.lead;
-      if (lead != null &&
-          lead.kind != ObjectKind.bomb &&
-          lead.position > 0.74) {
-        game.pressContainer(pointer, lead.color);
-        game.releasePointer(pointer);
-        pointer += 1;
-      }
+      autopilot(game.round);
     }
   }
 
@@ -347,10 +340,10 @@ void main() {
       await shot(tester, name);
     }
 
-    await reach(35.1, '03_new_color');
-    await reach(48, '04_two_belts');
-    await reach(110.1, '10_three_belts');
-    await reach(200, '11_four_belts');
+    await reach(32.1, '03_new_color');
+    await reach(70, '04_jellyfish');
+    await reach(150, '10_shoals');
+    await reach(210, '11_late_game');
     while (!game.round.swapsActive) {
       autoplay(game, 0.05);
       game.round.lives = 3;
@@ -360,7 +353,7 @@ void main() {
     }
     await shot(tester, '12_swap_unlock');
     // Play until two containers are warned, well into the warning.
-    while (game.round.pendingSwap == null || game.round.swapWarningLeft > 1.2) {
+    while (game.round.currentWarning == 0 || game.round.swapWarningLeft > 1.2) {
       autoplay(game, 0.05);
       game.round.lives = 3;
     }
@@ -379,8 +372,8 @@ void main() {
     autoplay(game, 70);
     for (var i = 0; i < 3; i++) {
       game.round.objects.clear();
-      game.round.spawn(color: ObjectColor.red, position: 0.3);
-      game.pressContainer(9000 + i, ObjectColor.blue);
+      hurt(game.round);
+      game.syncHud();
     }
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
@@ -402,8 +395,8 @@ void main() {
     autoplay(game, 70);
     for (var i = 0; i < 3; i++) {
       game.round.objects.clear();
-      game.round.spawn(color: ObjectColor.red, position: 0.3);
-      game.pressContainer(9000 + i, ObjectColor.blue);
+      hurt(game.round);
+      game.syncHud();
     }
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1500));
@@ -590,8 +583,8 @@ void main() {
     autoplay(game, 25);
     for (var i = 0; i < 3; i++) {
       game.round.objects.clear();
-      game.round.spawn(color: ObjectColor.red, position: 0.3);
-      game.pressContainer(9000 + i, ObjectColor.blue);
+      hurt(game.round);
+      game.syncHud();
     }
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));

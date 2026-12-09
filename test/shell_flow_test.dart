@@ -1,5 +1,8 @@
 import 'package:flame/game.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:reefy/game/reefy_playfield.dart';
 import 'package:reefy/rules/object_color.dart';
@@ -139,7 +142,7 @@ void main() {
           )
           .game!;
       expect(game.guide, isTrue);
-      expect(game.round.lead?.color, ObjectColor.red);
+      expect(game.round.objects, isNotEmpty);
 
       await tester.tap(find.text('Got it'));
       await tester.pump();
@@ -176,12 +179,12 @@ void main() {
         .game!;
     game.round.objects.clear();
     for (var i = 0; i < 6; i++) {
-      game.round.spawn(color: ObjectColor.blue, position: 0.3);
-      game.pressContainer(100 + i, ObjectColor.blue);
+      eat(game.round, ObjectColor.blue);
+      game.syncHud();
     }
     for (var i = 0; i < 3; i++) {
-      game.round.spawn(color: ObjectColor.red, position: 0.3);
-      game.pressContainer(200 + i, ObjectColor.blue);
+      hurt(game.round);
+      game.syncHud();
     }
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));

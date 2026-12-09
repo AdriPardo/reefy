@@ -5,6 +5,9 @@ import 'dart:ui' as ui;
 import 'package:flame/game.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:reefy/game/reefy_playfield.dart';
 import 'package:reefy/progression/clock.dart';
@@ -12,7 +15,6 @@ import 'package:reefy/progression/cosmetics.dart';
 import 'package:reefy/progression/missions.dart';
 import 'package:reefy/progression/player_progress.dart';
 import 'package:reefy/progression/player_save.dart';
-import 'package:reefy/rules/belt_object.dart';
 import 'package:reefy/rules/object_color.dart';
 import 'package:reefy/services/analytics.dart';
 import 'package:reefy/services/reefy_services.dart';
@@ -255,18 +257,10 @@ Future<void> _reach(
   ReefyPlayfield game,
   double clock,
 ) async {
-  var pointer = 1000;
   while (game.round.difficultyClock < clock && !game.round.isGameOver) {
     for (var step = 0; step < 25; step++) {
       game.update(0.02);
-      final BeltObject? lead = game.round.lead;
-      if (lead != null &&
-          lead.kind != ObjectKind.bomb &&
-          lead.position > 0.74) {
-        game.pressContainer(pointer, lead.color);
-        game.releasePointer(pointer);
-        pointer += 1;
-      }
+      autopilot(game.round);
     }
     game.round.lives = 3;
     await tester.pump(const Duration(milliseconds: 1));
@@ -288,8 +282,9 @@ void _fillBelts(ReefyPlayfield game) {
   for (var i = 0; i < colors.length; i++) {
     game.round.spawn(
       color: colors[i],
-      lane: i % 4,
-      position: 0.18 + (i ~/ 4) * 0.38 + (i % 4) * 0.04,
+      x: 0.15 + (i % 4) * 0.23,
+      y: 0.12 + (i ~/ 4) * 0.3 + (i % 4) * 0.04,
+      sizeFactor: i == 6 ? 1.8 : 0.45 + (i % 3) * 0.15,
       kind: i == 3 ? ObjectKind.wild : ObjectKind.normal,
     );
   }
