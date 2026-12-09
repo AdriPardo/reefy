@@ -1,0 +1,106 @@
+name: Android Play
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: android-play
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: Build app bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_PLAY_SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Require the upload keystore
+        env:
+          ANDROID_UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          test -n "$ANDROID_UPLOAD_KEYSTORE" || { echo "Missing secret ANDROID_UPLOAD_KEYSTORE. See docs/play-release.md."; missing=1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing secret ANDROID_KEYSTORE_PASSWORD. See docs/play-release.md."; missing=1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing secret ANDROID_KEY_ALIAS. See docs/play-release.md."; missing=1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing secret ANDROID_KEY_PASSWORD. See docs/play-release.md."; missing=1; }
+          test "$missing" -eq 0
+          echo "Upload keystore secrets are present."
+
+      - name: Decode the upload keystore
+        env:
+          ANDROID_UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+        run: |
+          umask 077
+          printf '%s' "$ANDROID_UPLOAD_KEYSTORE" | tr -d '\n' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Decode google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "GOOGLE_SERVICES_JSON is not set. Firebase still uses lib/core/firebase_config.dart."
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '\n' | base64 -d > android/app/google-services.json
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Install Dart packages
+        run: flutter pub get
+
+      - name: Build the app bundle
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export ANDROID_BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1000))
+          flutter build appbundle --release --build-number="$ANDROID_BUILD_NUMBER"
+
+      - name: Keep the app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: reefy-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Set up Ruby
+        if: env.HAS_PLAY_SA == 'true'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: android
+
+      - name: Upload to the Play internal track
+        if: env.HAS_PLAY_SA == 'true'
+        working-directory: android
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          AAB_PATH: ${{ github.workspace }}/build/app/outputs/bundle/release/app-release.aab
+        run: bundle exec fastlane internal
+
+      - name: Skip the Play upload
+        if: env.HAS_PLAY_SA != 'true'
+        run: echo "PLAY_SERVICE_ACCOUNT_JSON is not set. The app bundle artifact is ready for a manual first upload. Nothing was sent to production."

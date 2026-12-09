@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Native splash before Android 12: night blue with the three dots that the
+     animated splash (lib/shell/bootstrap_screen.dart) starts from. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:width="160dp"
+        android:height="70dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_mark" />
+</layer-list>

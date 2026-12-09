@@ -1,0 +1,63 @@
+name: reefy
+description: "A simple game. One more round."
+publish_to: 'none'
+version: 1.0.5+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Material widgets. Flutter 3.50 deprecates package:flutter/material.dart.
+  material_ui: ^1.1.0
+  # Cupertino localizations fallback so a Spanish device does not warn.
+  cupertino_ui: ^1.1.7
+  # Playfield. Draws the belt, objects, and containers.
+  flame: ^1.38.2
+  # Local save directory. The save format itself is plain JSON in lib/progression.
+  path_provider: ^2.1.5
+  # Short original tones. Playback is skipped when the test isolate has no audio backend.
+  audioplayers: ^6.5.0
+  firebase_core: ^5.2.0
+  firebase_analytics: ^13.1.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+  cloud_functions: ^7.1.0
+  firebase_app_check: ^0.5.2
+  google_sign_in: ^7.2.0
+  sign_in_with_apple: ^8.2.0
+  crypto: ^3.0.8
+  in_app_purchase: ^3.3.1
+  # AdMob: rewarded and interstitial ads, plus Google UMP consent (GDPR).
+  google_mobile_ads: ^9.2.0
+  # iOS App Tracking Transparency prompt, asked once after the UMP form.
+  app_tracking_transparency: ^2.0.7
+  firebase_messaging: ^17.1.0
+  flutter_local_notifications: ^23.0.4
+  timezone: ^0.11.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # Analyzer rule set used by `flutter analyze`. Not a runtime dependency.
+  flutter_lints: ^6.0.0
+  # Writes the iOS AppIcon set and the Android mipmaps from the source art.
+  # Not a runtime dependency. Regenerate with `dart run flutter_launcher_icons`.
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/branding/app_icon.png
+  min_sdk_android: 24
+  adaptive_icon_background: "#06142c"
+  adaptive_icon_foreground: assets/branding/app_icon.png
+  remove_alpha_ios: true
+  # Navy field of the source art. Used only if an iOS icon still has alpha.
+  background_color_ios: "#06142c"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/audio/

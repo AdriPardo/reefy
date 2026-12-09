@@ -1,0 +1,7 @@
+REEFY es un juego corto en vertical. Objetos de colores bajan por una cinta. Toca el cubo del color que va delante. Cada color lleva un símbolo, así que no dependes del tono. La vibración marca un acierto, un fallo y un hito.
+
+Un acierto suma puntos. Un error, o un objeto que llega al final, cuesta una vida. Si sigues acertando, el combo entra en fiebre y los puntos se doblan. La ronda se complica con el tiempo: las cintas se aceleran, entran colores nuevos con su cubo y llegan a correr hasta cuatro a la vez. Las oleadas mandan varios objetos juntos. El comodín vale en cualquier cubo. La bomba no se toca. El camaleón cambia de color a mitad de cinta.
+
+Entre rondas, un nivel guarda tu XP y un título sale en el menú. Los logros, las misiones diarias y semanales, el reto del día y la racha de entrada te dan un motivo para volver. Las monedas que ganas compran estilos, incluida una oferta del día. Pausa cuando quieras. Tu récord, tu nivel y tu racha se quedan en este dispositivo. Se puede jugar sin conexión. Los rankings y las ligas online son opcionales: solo si entras se envían tu puntuación y un nombre público, y puedes salir y borrar esos datos en Ajustes. Si aceptas compartir estadísticas anónimas, el juego envía datos de uso a Firebase. Si no haces ninguna de las dos cosas, no contacta con ningún servidor.
+
+Esta versión es gratis. No muestra anuncios ni vende nada. Los estilos no cambian las reglas.

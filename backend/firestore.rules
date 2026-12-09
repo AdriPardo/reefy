@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// Boards, leagues and player records are written only by Cloud Functions
+// (backend/functions). The app reads them and writes only its own cloud save.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    match /leaderboards/{board}/entries/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /leagues/{week}/groups/{groupId} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /members/{uid} {
+        allow read: if signedIn();
+        allow write: if false;
+      }
+    }
+
+    match /players/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+
+      match /leagueResults/{week} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    // Progress backup for players signed in with Google or Apple. `data` is
+    // the same JSON the game writes to the phone.
+    match /saves/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(
+             ['data', 'saveVersion', 'xp', 'coins', 'updatedAt', 'device'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 200000
+        && request.resource.data.saveVersion is int
+        && request.resource.data.xp is int
+        && request.resource.data.coins is int
+        && request.resource.data.device is string
+        && request.resource.data.device.size() < 64
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Run tokens and anti-cheat reports stay server-side.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,61 @@
+name: iOS signing bootstrap
+
+# One run. Creates a single Apple Distribution certificate and uploads
+# an encrypted .p12. It does not archive, upload, or submit.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  certificate:
+    name: Create distribution certificate
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Require secrets
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          IOS_DISTRIBUTION_P12: ${{ secrets.IOS_DISTRIBUTION_P12 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+        run: |
+          test -n "$APP_STORE_CONNECT_KEY_ID" || { echo "Missing secret APP_STORE_CONNECT_KEY_ID"; exit 1; }
+          test -n "$APP_STORE_CONNECT_ISSUER_ID" || { echo "Missing secret APP_STORE_CONNECT_ISSUER_ID"; exit 1; }
+          test -n "$APP_STORE_CONNECT_API_KEY" || { echo "Missing secret APP_STORE_CONNECT_API_KEY"; exit 1; }
+          test -n "$IOS_DISTRIBUTION_P12_PASSWORD" || { echo "Missing secret IOS_DISTRIBUTION_P12_PASSWORD. Create it before this run. See docs/ios-release.md."; exit 1; }
+          if [ -n "$IOS_DISTRIBUTION_P12" ]; then
+            echo "IOS_DISTRIBUTION_P12 is already set. Refusing to create another distribution certificate."
+            exit 1
+          fi
+          echo "Ready to create one distribution certificate."
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: ios
+
+      - name: Create the certificate
+        working-directory: ios
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          IOS_DISTRIBUTION_P12: ${{ secrets.IOS_DISTRIBUTION_P12 }}
+          IOS_DISTRIBUTION_P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+        run: bundle exec fastlane distribution_cert
+
+      - name: Upload the encrypted certificate
+        uses: actions/upload-artifact@v4
+        with:
+          name: distribution-p12-encrypted
+          path: ${{ runner.temp }}/signing/distribution.p12.enc
+          retention-days: 1
+          if-no-files-found: error

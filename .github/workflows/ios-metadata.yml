@@ -1,0 +1,44 @@
+name: iOS metadata
+
+on:
+  workflow_dispatch:
+    inputs:
+      privacy_policy_url:
+        description: Public https URL of the privacy page
+        required: false
+        default: https://reefy-app-5wa.pages.dev/privacy/
+        type: string
+      support_url:
+        description: Public https URL of the support page
+        required: false
+        default: https://reefy-app-5wa.pages.dev/support/
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    name: Upload metadata and screenshots
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: ios
+
+      - name: Upload listing without submitting for review
+        working-directory: ios
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          PRIVACY_POLICY_URL: ${{ inputs.privacy_policy_url }}
+          SUPPORT_URL: ${{ inputs.support_url }}
+        run: bundle exec fastlane metadata

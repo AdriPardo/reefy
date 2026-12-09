@@ -1,0 +1,678 @@
+default_platform(:ios)
+
+require "base64"
+require "fileutils"
+require "open3"
+require "openssl"
+require "securerandom"
+require "shellwords"
+require "tmpdir"
+require "deliver"
+require_relative "asc_key"
+
+TEAM_ID = "2Q5F3SY9XM"
+BUNDLE_ID = "com.reefyapp.game"
+ASC_APP_ID = "6841817894"
+# "REEFY" alone is already used by another App Store app. Each locale needs
+# its own unique store name (30 characters max). The on-device name stays REEFY.
+STORE_NAMES = {
+  "en-US" => "REEFY: One More Round",
+  "es-ES" => "REEFY: Otra ronda"
+}.freeze
+MARKETING_VERSION = "1.0.5"
+
+def repo_root
+  candidate = File.expand_path("../..", __dir__)
+  return candidate if File.exist?(File.join(candidate, "pubspec.yaml"))
+
+  File.expand_path("..")
+end
+
+def require_secret(name)
+  value = ENV[name].to_s.strip
+  if value.empty?
+    UI.user_error!("Missing secret #{name}. See docs/ios-release.md.")
+  end
+  value
+end
+
+def asc_api_key
+  key_id = require_secret("APP_STORE_CONNECT_KEY_ID")
+  issuer_id = require_secret("APP_STORE_CONNECT_ISSUER_ID")
+  unless key_id.match?(/\A[A-Za-z0-9]+\z/)
+    UI.user_error!("APP_STORE_CONNECT_KEY_ID must be the key's alphanumeric id.")
+  end
+  unless issuer_id.match?(/\A[0-9a-fA-F-]{36}\z/)
+    UI.user_error!("APP_STORE_CONNECT_ISSUER_ID must be the issuer UUID.")
+  end
+
+  app_store_connect_api_key(
+    key_id: key_id,
+    issuer_id: issuer_id,
+    key_content: AscKey.pem(require_secret("APP_STORE_CONNECT_API_KEY")),
+    is_key_content_base64: false,
+    duration: 1200,
+    in_house: false
+  )
+end
+
+# xcodebuild only accepts the key as AuthKey_<id>.p8.
+def write_asc_key_file
+  key_id = require_secret("APP_STORE_CONNECT_KEY_ID")
+  pem = AscKey.pem(require_secret("APP_STORE_CONNECT_API_KEY"))
+  directories = [
+    File.join(ENV.fetch("RUNNER_TEMP", Dir.tmpdir), "private_keys"),
+    File.expand_path("~/private_keys")
+  ]
+  path = nil
+  directories.each do |directory|
+    FileUtils.mkdir_p(directory)
+    candidate = File.join(directory, "AuthKey_#{key_id}.p8")
+    File.write(candidate, pem)
+    File.chmod(0o600, candidate)
+    path ||= candidate
+  end
+  path
+end
+
+PROFILE_NAME = "REEFY App Store"
+
+# macOS security cannot import an OpenSSL 3 PKCS12 (AES and a SHA-256 MAC).
+# Rewrite it as a legacy p12 before import. The password stays in the environment.
+def openssl3
+  candidates = []
+  if system("command -v brew >/dev/null 2>&1")
+    prefix = `brew --prefix openssl@3 2>/dev/null`.strip
+    candidates << File.join(prefix, "bin/openssl") unless prefix.empty?
+  end
+  candidates.concat([
+    "/opt/homebrew/opt/openssl@3/bin/openssl",
+    "/usr/local/opt/openssl@3/bin/openssl"
+  ])
+  which = `command -v openssl 2>/dev/null`.strip
+  candidates << which unless which.empty?
+  path = candidates.find { |item| File.executable?(item) && openssl3?(item) }
+  if path.nil?
+    UI.user_error!("OpenSSL 3 was not found. Homebrew openssl@3 is required on the runner.")
+  end
+  path
+end
+
+def openssl3?(path)
+  `#{path.shellescape} version 2>/dev/null`.include?("OpenSSL 3")
+end
+
+def legacy_p12(source_path, dest_path)
+  openssl = openssl3
+  pem_path = "#{dest_path}.pem"
+  File.chmod(0o600, source_path)
+  begin
+    # A pipe drops the certificate: pkcs12 -nodes prints bag headers that
+    # pkcs12 -export cannot read from stdin. The PEM stays in RUNNER_TEMP.
+    output, status = Open3.capture2e(
+      openssl, "pkcs12", "-in", source_path, "-nodes",
+      "-passin", "env:IOS_DISTRIBUTION_P12_PASSWORD",
+      "-out", pem_path
+    )
+    unless status.success?
+      UI.user_error!("Could not read the p12. #{output.strip}")
+    end
+    File.chmod(0o600, pem_path)
+    output, status = Open3.capture2e(
+      openssl, "pkcs12", "-export", "-legacy", "-macalg", "sha1",
+      "-keypbe", "PBE-SHA1-3DES", "-certpbe", "PBE-SHA1-3DES",
+      "-in", pem_path, "-out", dest_path,
+      "-passout", "env:IOS_DISTRIBUTION_P12_PASSWORD"
+    )
+    unless status.success? && File.file?(dest_path) && File.size(dest_path) > 64
+      UI.user_error!("Could not rewrite the p12 for macOS. #{output.strip}")
+    end
+    File.chmod(0o600, dest_path)
+  ensure
+    FileUtils.rm_f(pem_path)
+  end
+end
+
+def require_distribution_identity(keychain_name)
+  keychain = FastlaneCore::Helper.keychain_path(keychain_name)
+  output, status = Open3.capture2e(
+    "security", "find-identity", "-v", "-p", "codesigning", keychain
+  )
+  unless status.success? && output.include?("Apple Distribution")
+    UI.user_error!("No Apple Distribution identity in the CI keychain after import.")
+  end
+  UI.message("Apple Distribution identity is in the CI keychain.")
+end
+
+# Adds Sign in with Apple to the App ID when it is missing. Does not touch
+# certificates. Safe to run on every TestFlight build.
+def ensure_sign_in_with_apple(api_key)
+  Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
+    key_id: api_key[:key_id],
+    issuer_id: api_key[:issuer_id],
+    key: api_key[:key],
+    duration: api_key[:duration],
+    in_house: api_key[:in_house]
+  )
+  bundle = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
+  UI.user_error!("App Store Connect has no bundle id #{BUNDLE_ID}.") unless bundle
+
+  apple = Spaceship::ConnectAPI::BundleIdCapability::Type::APPLE_ID_AUTH
+  if bundle.get_capabilities.any? { |capability| capability.capability_type == apple }
+    UI.message("Sign in with Apple is already enabled for #{BUNDLE_ID}.")
+    return
+  end
+
+  UI.message("Enabling Sign in with Apple on #{BUNDLE_ID}.")
+  bundle.create_capability(
+    apple,
+    settings: [
+      {
+        key: Spaceship::ConnectAPI::BundleIdCapability::Settings::APPLE_ID_AUTH_APP_CONSENT,
+        options: [
+          {
+            key: Spaceship::ConnectAPI::BundleIdCapability::Options::PRIMARY_APP_CONSENT
+          }
+        ]
+      }
+    ]
+  )
+end
+
+# Adds Push Notifications to the App ID when it is missing. The profile is
+# regenerated below so it carries aps-environment. Sending still needs the
+# APNs key in Firebase (docs/notifications-setup.md).
+def ensure_push_notifications
+  bundle = Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
+  UI.user_error!("App Store Connect has no bundle id #{BUNDLE_ID}.") unless bundle
+
+  push = Spaceship::ConnectAPI::BundleIdCapability::Type::PUSH_NOTIFICATIONS
+  if bundle.get_capabilities.any? { |capability| capability.capability_type == push }
+    UI.message("Push Notifications is already enabled for #{BUNDLE_ID}.")
+    return
+  end
+
+  UI.message("Enabling Push Notifications on #{BUNDLE_ID}.")
+  bundle.create_capability(push)
+end
+
+def fetch_app_store_profile(api_key, work, force:)
+  get_provisioning_profile(
+    api_key: api_key,
+    app_identifier: BUNDLE_ID,
+    team_id: TEAM_ID,
+    platform: "ios",
+    skip_install: false,
+    provisioning_name: PROFILE_NAME,
+    ignore_profiles_with_different_name: true,
+    filename: "AppStore.mobileprovision",
+    output_path: work,
+    force: force
+  )
+end
+
+PROFILE_ENTITLEMENTS = {
+  "com.apple.developer.applesignin" => "Sign in with Apple",
+  "aps-environment" => "Push Notifications"
+}.freeze
+
+def profile_has_entitlements?(path)
+  UI.user_error!("App Store profile was not written to #{path}.") unless File.exist?(path)
+  decoded = sh("security", "cms", "-D", "-i", path)
+  missing = PROFILE_ENTITLEMENTS.reject { |key, _| decoded.include?(key) }
+  if missing.empty?
+    UI.message("Profile includes #{PROFILE_ENTITLEMENTS.values.join(' and ')}.")
+  else
+    UI.message("Profile is missing #{missing.values.join(' and ')}.")
+  end
+  missing.empty?
+end
+
+# An invalid profile is skipped by sigh, which then creates "REEFY App Store <timestamp>".
+# force deletes the named profile and creates it again with the cert already in the keychain.
+def named_profile_needs_repair?
+  named = Spaceship::ConnectAPI::Profile.all(filter: { name: PROFILE_NAME }).find do |profile|
+    profile.name == PROFILE_NAME
+  end
+  return false unless named
+  return false if named.valid?
+
+  UI.message(
+    "#{PROFILE_NAME} exists but is #{named.profile_state}. " \
+      "Regenerating that name with the existing distribution certificate."
+  )
+  true
+end
+
+# sigh's fallback names look like "REEFY App Store 1796295283". Those are unused
+# once the named profile is valid. Deleting a profile does not revoke its certificate.
+def delete_stray_timestamped_profiles(profile_name)
+  # A failed repair leaves sigh on a timestamped profile. That file is what
+  # this build signs with, so it must stay. Only sweep leftovers once the
+  # named profile is the one in use.
+  return unless profile_name == PROFILE_NAME
+
+  pattern = /\A#{Regexp.escape(PROFILE_NAME)} \d+\z/
+  Spaceship::ConnectAPI::Profile.all(
+    filter: { name: PROFILE_NAME, profileType: "IOS_APP_STORE" },
+    includes: "bundleId"
+  ).each do |profile|
+    next if profile.name == profile_name
+    next unless profile.name&.match?(pattern)
+    bundle = profile.bundle_id&.identifier
+    if bundle != BUNDLE_ID
+      UI.important("Leaving #{profile.name}: its bundle id is #{bundle || 'unknown'}.")
+      next
+    end
+    UI.message("Deleting unused profile #{profile.name}. The distribution certificate stays.")
+    profile.delete!
+  end
+rescue StandardError => error
+  UI.important("Could not delete the extra App Store profile: #{error.message}. Leaving it.")
+end
+
+# One Apple Distribution identity, imported from a secret. Never asks Xcode
+# to create an Apple Development certificate.
+def install_distribution_signing(api_key)
+  p12_password = require_secret("IOS_DISTRIBUTION_P12_PASSWORD")
+  encoded = require_secret("IOS_DISTRIBUTION_P12").gsub(/\s+/, "")
+  p12 = Base64.decode64(encoded)
+  if p12.bytesize < 64 || !encoded.match?(/\A[A-Za-z0-9+\/=\s]+\z/)
+    UI.user_error!("IOS_DISTRIBUTION_P12 is not a base64 .p12. See docs/ios-release.md.")
+  end
+
+  work = File.join(ENV.fetch("RUNNER_TEMP", Dir.tmpdir), "reefy-signing")
+  FileUtils.rm_rf(work)
+  FileUtils.mkdir_p(work)
+  p12_path = File.join(work, "distribution.p12")
+  legacy_path = File.join(work, "distribution-legacy.p12")
+  File.binwrite(p12_path, p12)
+  File.chmod(0o600, p12_path)
+
+  keychain_name = "reefy-ci"
+  keychain_password = SecureRandom.hex(24)
+  begin
+    legacy_p12(p12_path, legacy_path)
+    create_keychain(
+      name: keychain_name,
+      password: keychain_password,
+      default_keychain: true,
+      unlock: true,
+      timeout: 3600,
+      lock_when_sleeps: false,
+      add_to_search_list: true
+    )
+    import_certificate(
+      certificate_path: legacy_path,
+      certificate_password: p12_password,
+      keychain_name: keychain_name,
+      keychain_password: keychain_password,
+      log_output: false
+    )
+    require_distribution_identity(keychain_name)
+  ensure
+    FileUtils.rm_f([p12_path, legacy_path])
+  end
+
+  ensure_sign_in_with_apple(api_key)
+  ensure_push_notifications
+  profile_path = File.join(work, "AppStore.mobileprovision")
+  fetch_app_store_profile(api_key, work, force: named_profile_needs_repair?)
+  unless profile_has_entitlements?(profile_path)
+    UI.message(
+      "Regenerating #{PROFILE_NAME} so it includes Sign in with Apple and Push Notifications. " \
+        "The existing distribution certificate is kept."
+    )
+    fetch_app_store_profile(api_key, work, force: true)
+    unless profile_has_entitlements?(profile_path)
+      UI.user_error!(
+        "#{PROFILE_NAME} still lacks an entitlement the app needs " \
+          "(#{PROFILE_ENTITLEMENTS.keys.join(', ')}). " \
+          "The capabilities were requested on #{BUNDLE_ID}, but the profile was not regenerated with them. " \
+          "No certificate was created or revoked."
+      )
+    end
+  end
+  # Read this after the last sigh call. A repaired profile keeps PROFILE_NAME;
+  # if sigh still returns another name, signing must follow that name.
+  profile_name = ENV["SIGH_NAME"].to_s.strip
+  if profile_name.empty?
+    UI.user_error!("sigh did not return an App Store profile name.")
+  end
+  UI.message("Using App Store profile #{profile_name}.")
+  delete_stray_timestamped_profiles(profile_name)
+
+  signing = {
+    use_automatic_signing: false,
+    path: "Runner.xcodeproj",
+    team_id: TEAM_ID,
+    code_sign_identity: "Apple Distribution",
+    profile_name: profile_name,
+    targets: ["Runner"],
+    build_configurations: ["Release"]
+  }
+  update_code_signing_settings(signing)
+  update_code_signing_settings(signing.merge(sdk: "iphoneos*"))
+  profile_name
+end
+
+platform :ios do
+  desc "Archive with the stored distribution certificate and upload to TestFlight"
+  lane :beta do
+    api_key = asc_api_key
+
+    previous = latest_testflight_build_number(
+      api_key: api_key,
+      app_identifier: BUNDLE_ID,
+      initial_build_number: 0
+    )
+    run_number = ENV["GITHUB_RUN_NUMBER"].to_i
+    build_number = [previous + 1, run_number].max
+    UI.message("TestFlight build number #{build_number} (previous #{previous}, run #{run_number})")
+
+    # Links FirebaseAnalyticsCore, which never reads the advertising identifier.
+    ENV["FIREBASE_ANALYTICS_WITHOUT_ADID"] = "true"
+    Dir.chdir(repo_root) do
+      sh(
+        "flutter",
+        "build",
+        "ios",
+        "--release",
+        "--config-only",
+        "--build-number=#{build_number}"
+      )
+    end
+
+    profile_name = install_distribution_signing(api_key)
+    build_app(
+      workspace: "Runner.xcworkspace",
+      scheme: "Runner",
+      configuration: "Release",
+      destination: "generic/platform=iOS",
+      clean: true,
+      export_method: "app-store",
+      export_team_id: TEAM_ID,
+      include_bitcode: false,
+      include_symbols: true,
+      export_options: {
+        signingStyle: "manual",
+        signingCertificate: "Apple Distribution",
+        teamID: TEAM_ID,
+        provisioningProfiles: {
+          BUNDLE_ID => profile_name
+        }
+      },
+      output_directory: "../build/ios/ipa",
+      output_name: "REEFY",
+      xcargs: "DEVELOPMENT_TEAM=#{TEAM_ID}"
+    )
+
+    # The archive can outlive the first token. Mint a fresh one for the upload.
+    upload_to_testflight(
+      api_key: asc_api_key,
+      app_identifier: BUNDLE_ID,
+      apple_id: ASC_APP_ID,
+      skip_waiting_for_build_processing: true,
+      skip_submission: true,
+      uses_non_exempt_encryption: false
+    )
+  end
+
+  desc "Create one Apple Distribution certificate. Writes an encrypted p12 for a secret."
+  lane :distribution_cert do
+    if ENV["IOS_DISTRIBUTION_P12"].to_s.strip != ""
+      UI.user_error!(
+        "IOS_DISTRIBUTION_P12 is already set. " \
+          "Refusing to create another distribution certificate."
+      )
+    end
+    password = require_secret("IOS_DISTRIBUTION_P12_PASSWORD")
+    api_key = asc_api_key
+    work = File.join(ENV.fetch("RUNNER_TEMP", Dir.tmpdir), "signing-work")
+    published = File.join(ENV.fetch("RUNNER_TEMP", Dir.tmpdir), "signing")
+    FileUtils.rm_rf(work)
+    FileUtils.mkdir_p(work)
+    FileUtils.mkdir_p(published)
+
+    keychain_name = "reefy-bootstrap"
+    keychain_password = SecureRandom.hex(24)
+    create_keychain(
+      name: keychain_name,
+      password: keychain_password,
+      default_keychain: true,
+      unlock: true,
+      timeout: 3600,
+      lock_when_sleeps: false,
+      add_to_search_list: true
+    )
+    cert(
+      api_key: api_key,
+      development: false,
+      force: false,
+      team_id: TEAM_ID,
+      platform: "ios",
+      keychain_path: FastlaneCore::Helper.keychain_path(keychain_name),
+      keychain_password: keychain_password,
+      output_path: work,
+      filename: "distribution"
+    )
+
+    cer = ENV["CER_FILE_PATH"].to_s
+    cert_id = ENV["CER_CERTIFICATE_ID"].to_s
+    key_path = File.join(work, "#{cert_id}.p12")
+    if cer.empty? || cert_id.empty? || !File.file?(cer) || !File.file?(key_path)
+      UI.user_error!("cert did not leave a certificate and a private key on disk.")
+    end
+
+    p12_path = File.join(work, "distribution.p12")
+    modern_path = File.join(work, "distribution-modern.p12")
+    key = OpenSSL::PKey.read(File.binread(key_path))
+    certificate = OpenSSL::X509::Certificate.new(File.binread(cer))
+    pkcs12 = OpenSSL::PKCS12.create(password, "distribution", key, certificate)
+    File.binwrite(modern_path, pkcs12.to_der)
+    File.chmod(0o600, modern_path)
+    legacy_p12(modern_path, p12_path)
+    FileUtils.rm_f(modern_path)
+
+    enc_path = File.join(published, "distribution.p12.enc")
+    sh(
+      "openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt",
+      "-in", p12_path, "-out", enc_path, "-pass", "env:IOS_DISTRIBUTION_P12_PASSWORD"
+    )
+    FileUtils.rm_rf(work)
+    UI.success("Encrypted p12 is ready. The password and the key were not printed.")
+  end
+
+  desc "Upload store listing and screenshots. Submits for review only when ios/fastlane/submit_build.txt exists."
+  lane :metadata do
+    privacy = public_https_url(
+      "PRIVACY_POLICY_URL",
+      File.join(repo_root, "fastlane/metadata/en-US/privacy_url.txt")
+    )
+    support = public_https_url(
+      "SUPPORT_URL",
+      File.join(repo_root, "fastlane/metadata/en-US/support_url.txt")
+    )
+    api_key = asc_api_key
+    prepare_store_version
+
+    Dir.mktmpdir("reefy-metadata") do |dir|
+      staged = File.join(dir, "metadata")
+      FileUtils.cp_r(File.join(repo_root, "fastlane/metadata"), staged)
+      ["es-ES", "en-US"].each do |locale|
+        File.write(File.join(staged, locale, "privacy_url.txt"), "#{privacy}\n")
+        File.write(File.join(staged, locale, "support_url.txt"), "#{support}\n")
+      end
+      # Notes without a contact make Apple reject appStoreReviewDetail.
+      # Contact stays out of the repo. Paste the notes from docs/ios-release.md.
+      %w[
+        review_information
+        trade_representative_contact_information
+        app_clip_review_information
+      ].each do |directory|
+        FileUtils.rm_rf(File.join(staged, directory))
+      end
+      skip_review_attachment_fetch
+
+      # No price_tier and no territory list. Those options call the retired
+      # apps pricing API (availableInNewTerritories / prices). Set Free and
+      # the countries in App Store Connect.
+      submit_build = submit_build_number
+      if submit_build
+        # The listing was uploaded by an earlier run. This run only picks the
+        # build and sends the version to App Review. Release stays manual.
+        wait_for_build_processing(api_key, submit_build)
+        deliver(
+          api_key: api_key,
+          metadata_path: staged,
+          screenshots_path: File.join(repo_root, "fastlane/screenshots"),
+          languages: ["es-ES", "en-US"],
+          app_version: MARKETING_VERSION,
+          build_number: submit_build,
+          skip_binary_upload: true,
+          skip_metadata: true,
+          skip_screenshots: true,
+          submit_for_review: true,
+          automatic_release: false,
+          force: true,
+          precheck_include_in_app_purchases: false,
+          run_precheck_before_submit: false,
+          ignore_language_directory_validation: true,
+          # fastlane 2.242 reads only the encryption answer (and content
+          # rights) here. The IDFA keys were retired from deliver.
+          submission_information: { export_compliance_uses_encryption: false }
+        )
+        next
+      end
+
+      deliver(
+        api_key: api_key,
+        metadata_path: staged,
+        screenshots_path: File.join(repo_root, "fastlane/screenshots"),
+        app_rating_config_path: File.join(staged, "rating.json"),
+        languages: ["es-ES", "en-US"],
+        skip_binary_upload: true,
+        skip_screenshots: false,
+        overwrite_screenshots: true,
+        submit_for_review: false,
+        automatic_release: false,
+        force: true,
+        precheck_include_in_app_purchases: false,
+        run_precheck_before_submit: false,
+        ignore_language_directory_validation: true
+      )
+    end
+  end
+end
+
+# Build number to send to App Review, read from ios/fastlane/submit_build.txt.
+# No file (or an empty one) means the lane only uploads the listing.
+def submit_build_number
+  path = File.join(__dir__, "submit_build.txt")
+  return nil unless File.exist?(path)
+
+  value = File.read(path).strip
+  return nil if value.empty?
+  unless value.match?(/\A\d+\z/)
+    UI.user_error!("ios/fastlane/submit_build.txt must hold a build number, got #{value.inspect}.")
+  end
+  value
+end
+
+# Waits until App Store Connect has finished processing the build.
+def wait_for_build_processing(api_key, build_number)
+  UI.message("Waiting for #{MARKETING_VERSION} (#{build_number}) to finish processing.")
+  app = ::Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+  UI.user_error!("App Store Connect has no app #{BUNDLE_ID}.") unless app
+  build = FastlaneCore::BuildWatcher.wait_for_build_processing_to_be_complete(
+    app_id: app.id,
+    platform: ::Spaceship::ConnectAPI::Platform::IOS,
+    app_version: MARKETING_VERSION,
+    build_version: build_number,
+    poll_interval: 15,
+    timeout_duration: 30 * 60,
+    return_when_build_appears: false,
+    return_spaceship_testflight_build: false,
+    select_latest: false
+  )
+  UI.success("Build #{build.app_version} (#{build.version}) is processed.")
+end
+
+# deliver fetches the review detail to clear attachments, even when none
+# are configured. That fetch errors until a person creates the detail.
+def skip_review_attachment_fetch
+  require "deliver"
+  metadata = ::Deliver::UploadMetadata
+  return if metadata.method_defined?(:upload_review_attachment_file)
+
+  metadata.alias_method(:upload_review_attachment_file, :review_attachment_file)
+  metadata.define_method(:review_attachment_file) do |version|
+    next if options[:app_review_attachment_file].nil?
+
+    upload_review_attachment_file(version)
+  end
+end
+
+def public_https_url(name, fallback_file = nil)
+  value = ENV[name].to_s.strip
+  if value.empty? && fallback_file && File.exist?(fallback_file)
+    value = File.read(fallback_file).strip
+  end
+  if !value.start_with?("https://") || value.include?("TODO") || value.include?(".invalid")
+    UI.user_error!(
+      "#{name} must be the public https URL of the hosted page. " \
+        "See docs/ios-release.md."
+    )
+  end
+  value
+end
+
+# Apple rejects a new locale when the current store name is already taken.
+# The name lives on App Info, not on the version. Version localizations only
+# carry description, keywords, and the other per-version fields deliver writes.
+# Create version 1.0.1 when the app has no editable version yet.
+def prepare_store_version
+  app = ::Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+  UI.user_error!("App Store Connect has no app #{BUNDLE_ID}.") unless app
+
+  platform = ::Spaceship::ConnectAPI::Platform::IOS
+  version = app.get_edit_app_store_version(platform: platform)
+  if version.nil?
+    UI.message("No editable App Store version. Creating #{MARKETING_VERSION}.")
+    app.ensure_version!(MARKETING_VERSION, platform: platform)
+    version = app.get_edit_app_store_version(platform: platform)
+  end
+  UI.user_error!("Could not find an editable App Store version.") unless version
+  UI.message("Editing App Store version #{version.version_string}.")
+
+  editable = app.fetch_edit_app_info
+  info = editable || app.fetch_live_app_info
+  UI.user_error!("App Store Connect has no editable or live App Info for #{BUNDLE_ID}.") unless info
+  claim_store_names(info, create_missing: !editable.nil?)
+end
+
+# Reads and writes the store name on App Info localizations only.
+def claim_store_names(info, create_missing:)
+  by_locale = info.get_app_info_localizations.to_h { |localization| [localization.locale, localization] }
+
+  STORE_NAMES.each do |locale, name|
+    localization = by_locale[locale]
+    if localization.nil?
+      unless create_missing
+        UI.important("No editable App Info, so #{locale} was not created.")
+        next
+      end
+      UI.message("Adding #{locale} app info with store name #{name}")
+      info.create_app_info_localization(attributes: { locale: locale, name: name })
+      next
+    end
+
+    unless localization.respond_to?(:name)
+      UI.user_error!("#{localization.class} has no store name. Use App Info.")
+    end
+    next if localization.name == name
+
+    UI.message("Setting #{locale} store name to #{name}")
+    localization.update(attributes: { name: name })
+  end
+end

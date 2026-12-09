@@ -1,0 +1,1 @@
+REEFY now plays on iPad and tablets, with the layout scaled up to fill the screen. Weekly leagues now seat you in next week's league automatically. The ads and tracking prompt now appears when you first open the app. Improvements and fixes.

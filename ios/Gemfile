@@ -1,0 +1,4 @@
+source "https://rubygems.org"
+
+# Pinned so the TestFlight workflow does not drift.
+gem "fastlane", "2.242.0"

@@ -1,0 +1,24 @@
+{
+  "name": "reefy-functions",
+  "private": true,
+  "description": "Rankings, weekly leagues and account tools for REEFY.",
+  "main": "lib/src/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && node --test lib/test/*.test.js",
+    "smoke": "cd .. && npx firebase-tools emulators:exec --only auth,firestore,functions \"node functions/scripts/emulator-smoke.js\"",
+    "serve": "npm run build && firebase emulators:start --only functions,firestore,auth",
+    "deploy": "firebase deploy --only functions,firestore"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3"
+  }
+}

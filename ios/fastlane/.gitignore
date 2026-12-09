@@ -1,0 +1,7 @@
+report.xml
+Preview.html
+test_output/
+README.md
+screenshots/
+*.ipa
+*.dSYM.zip

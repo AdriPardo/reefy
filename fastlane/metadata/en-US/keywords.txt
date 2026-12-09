@@ -1,0 +1,1 @@
+puzzle,casual,color,sorting,reflex,offline,arcade,bins,conveyor,tap,free
