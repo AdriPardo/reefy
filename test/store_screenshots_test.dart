@@ -75,7 +75,7 @@ void main() {
       final List<_Shot> shots = <_Shot>[
         _Shot(
           '01_menu',
-          s.es ? 'Otra ronda' : 'One more round',
+          s.es ? 'Otra inmersión' : 'One more dive',
           s.es ? 'Título, racha y logros.' : 'A title, a streak, and goals.',
           (WidgetTester tester) async {
             await _boot(tester);
@@ -83,10 +83,10 @@ void main() {
         ),
         _Shot(
           '02_play',
-          s.es ? 'Cuatro cintas' : 'Four belts',
+          s.es ? 'Come y crece' : 'Eat and grow',
           s.es
-              ? 'Clasifica el más cercano al final.'
-              : 'Sort the one closest to the end.',
+              ? 'Cómete los pequeños, esquiva los grandes.'
+              : 'Eat the small ones, dodge the big ones.',
           (WidgetTester tester) async {
             await _openPlay(tester, s);
             final ReefyPlayfield game = _playfield(tester);
@@ -100,10 +100,10 @@ void main() {
         ),
         _Shot(
           '03_splash',
-          s.es ? 'Nuevo color' : 'A new color',
+          s.es ? 'Peces nuevos' : 'New fish',
           s.es
-              ? 'Y un cubo nuevo a la derecha.'
-              : 'And a new bin on the right.',
+              ? 'Las sorpresas llegan de una en una.'
+              : 'Surprises arrive one at a time.',
           (WidgetTester tester) async {
             await _openPlay(tester, s);
             final ReefyPlayfield game = _playfield(tester);
@@ -127,8 +127,8 @@ void main() {
           '05_shop',
           s.es ? 'Oferta del día' : 'Deal of the day',
           s.es
-              ? 'Estilos por monedas. Nada cambia las reglas.'
-              : 'Looks for coins. The rules stay the same.',
+              ? 'Temas, peces y potenciadores.'
+              : 'Themes, fish and boosters.',
           (WidgetTester tester) async {
             await _boot(tester);
             await tester.tap(find.text(s.shop));

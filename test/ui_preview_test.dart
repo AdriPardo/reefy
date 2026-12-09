@@ -141,6 +141,10 @@ void main() {
     for (double t = 0; t < seconds; t += 0.02) {
       game.update(0.02);
       autopilot(game.round);
+      // Previews need the round alive: top the lives back up.
+      if (!game.round.isGameOver) {
+        game.round.lives = 3;
+      }
     }
   }
 

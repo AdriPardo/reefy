@@ -75,7 +75,7 @@ void main() {
 
     // The offer comes before the results, and nothing is settled yet.
     expect(find.text('One more life?'), findsOneWidget);
-    expect(find.text('Round over'), findsNothing);
+    expect(find.text('Swim over'), findsNothing);
     final int gamesBefore = services.progress.save.totalGames;
 
     await tester.tap(find.text('Continue · watch ad'));
@@ -92,7 +92,7 @@ void main() {
     await lose(tester, game);
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('One more life?'), findsNothing);
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
     expect(services.progress.save.totalGames, gamesBefore + 1);
 
     // Double coins once, then the button goes away.
@@ -120,7 +120,7 @@ void main() {
     await tester.tap(find.text('No, thanks'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
 
     await tester.tap(find.text('Play again'));
     await tester.pump();
@@ -139,7 +139,7 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('One more life?'), findsNothing);
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
   });
 
   testWidgets('with no video loaded there is no offer and no ad button', (
@@ -152,7 +152,7 @@ void main() {
     await lose(tester, game);
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('One more life?'), findsNothing);
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
     expect(find.text('Double coins · watch ad'), findsNothing);
   });
 }

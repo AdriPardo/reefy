@@ -45,11 +45,12 @@ class GameplayArgs {
 /// pushed back so the player learns the verb before anything new appears.
 RoundConfig tutorialConfig() {
   return RoundConfig(
-    beltSpeed: 0.22,
-    spawnInterval: 1.8,
+    beltSpeed: 0.18,
+    spawnInterval: 1.2,
+    safeOpeningSeconds: 14,
     difficultySteps: <DifficultyStep>[
-      DifficultyStep(atSeconds: 14, beltSpeed: 0.28),
-      DifficultyStep(atSeconds: 20, spawnInterval: 1.4),
+      DifficultyStep(atSeconds: 14, beltSpeed: 0.24),
+      DifficultyStep(atSeconds: 20, spawnInterval: 0.95),
       for (final DifficultyStep step in defaultDifficultySteps)
         DifficultyStep(
           atSeconds: step.atSeconds + 20,
@@ -199,6 +200,7 @@ class _GameplayScreenState extends State<GameplayScreen>
         dodged: s.dodged,
         coin: s.coinPlus,
         swap: s.swapCue,
+        grew: s.grew,
       ),
     );
     game.guide = _tutorial;
@@ -207,7 +209,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     _game = game;
     services.noteRoundStarted(mode: _modeName);
     if (_tutorial) {
-      _notice = _Notice(icon: Icons.touch_app_rounded, title: s.tutorialTap);
+      _notice = _Notice(icon: Icons.swipe_rounded, title: s.tutorialTap);
       _noticeTimer = Timer(const Duration(seconds: 6), () {
         if (mounted) {
           setState(() => _notice = null);

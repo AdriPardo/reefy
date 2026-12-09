@@ -711,7 +711,7 @@ class _NavTile extends StatelessWidget {
                 ),
                 boxShadow: <BoxShadow>[
                   const BoxShadow(
-                    color: Color(0xFF1A2250),
+                    color: Color(0xFF0E3F5E),
                     offset: Offset(0, 4),
                   ),
                   if (invite)

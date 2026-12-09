@@ -73,7 +73,7 @@ void main() {
       expect(find.text('Play'), findsOneWidget);
 
       await openRoute(tester, 'Achievements');
-      expect(find.text('Sorting machine'), findsOneWidget);
+      expect(find.text('Big eater'), findsOneWidget);
       await tester.tap(find.text('Round challenges'));
       await tester.pumpAndSettle();
       expect(find.text('Reach 2000 points'), findsOneWidget);
@@ -89,7 +89,7 @@ void main() {
       );
       expect(find.text('Reach a combo of 100'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('Sort 100 objects in one round'),
+        find.text('Eat 100 fish in one dive'),
         400,
         scrollable: find
             .descendant(
@@ -98,7 +98,7 @@ void main() {
             )
             .first,
       );
-      expect(find.text('Sort 100 objects in one round'), findsOneWidget);
+      expect(find.text('Eat 100 fish in one dive'), findsOneWidget);
       await goBack(tester);
 
       await openRoute(tester, 'Shop');
@@ -134,7 +134,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
 
       // First round: the tutorial notice shows and can be dismissed.
-      expect(find.textContaining('glowing object'), findsOneWidget);
+      expect(find.textContaining('Drag to swim'), findsOneWidget);
       expect(find.text('Best 0'), findsOneWidget);
       final ReefyPlayfield game = tester
           .widget<GameWidget<ReefyPlayfield>>(
@@ -147,12 +147,12 @@ void main() {
       await tester.tap(find.text('Got it'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('glowing object'), findsNothing);
+      expect(find.textContaining('Drag to swim'), findsNothing);
 
       await tester.tap(find.bySemanticsLabel('Pause'));
       await tester.pump();
       expect(find.text('Resume'), findsOneWidget);
-      expect(find.text('The belt is frozen.'), findsOneWidget);
+      expect(find.text('The reef is still.'), findsOneWidget);
 
       await tester.tap(find.text('Resume'));
       await tester.pump();
@@ -189,7 +189,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.text('Round over'), findsOneWidget);
+    expect(find.text('Swim over'), findsOneWidget);
     expect(find.text('NEW BEST!'), findsOneWidget);
     expect(find.text('Coins'), findsOneWidget);
     expect(find.text('Challenge complete'), findsWidgets);
@@ -198,7 +198,7 @@ void main() {
     await tester.tap(find.text('Play again'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Round over'), findsNothing);
+    expect(find.text('Swim over'), findsNothing);
     expect(game.round.score, 0);
   });
 }

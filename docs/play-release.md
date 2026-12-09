@@ -86,7 +86,7 @@ Create the app with package name `com.reefyapp.game` if it does not exist yet. T
 
 Paste the privacy policy URL. Supply does not send it:
 
-`https://reefy-app-5wa.pages.dev/privacy/`
+`https://reefy-app.pages.dev/privacy/`
 
 ## Listing text
 

@@ -418,7 +418,7 @@ class _Backdrop extends Component with HasGameReference<ReefyPlayfield> {
 
   final Paint _gradient = Paint();
   final Paint _glow = Paint();
-  final Paint _ray = Paint()..color = const Color(0x0FFFFFFF);
+  final Paint _ray = Paint()..color = const Color(0x0AFFFFFF);
   final Paint _bubble = Paint()
     ..color = const Color(0x33FFFFFF)
     ..style = PaintingStyle.stroke
@@ -741,6 +741,9 @@ class _Player extends Component with HasGameReference<ReefyPlayfield> {
       );
     }
     canvas.restore();
+    _outline.color = game.presentation.containerLook == ContainerLook.slim
+        ? PlayfieldPalette.cream
+        : const Color(0xFF3A1A08);
     canvas.drawPath(body, _outline);
     final Offset eye = Offset(
       bodyRect.left + bodyRect.width * 0.16,
