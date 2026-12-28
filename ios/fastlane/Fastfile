@@ -12,14 +12,16 @@ require_relative "asc_key"
 
 TEAM_ID = "2Q5F3SY9XM"
 BUNDLE_ID = "com.reefyapp.game"
-ASC_APP_ID = "6841817894"
-# "REEFY" alone is already used by another App Store app. Each locale needs
-# its own unique store name (30 characters max). The on-device name stays REEFY.
+# REEFY's numeric App Store Connect id, optional: the bundle id is enough to
+# find the app. Never reuse Tangle's id here.
+ASC_APP_ID = ENV.fetch("APP_STORE_APP_ID", "").strip
+# Each locale needs a unique store name (30 characters max). The on-device
+# name stays REEFY. Keep in step with fastlane/metadata/<locale>/name.txt.
 STORE_NAMES = {
-  "en-US" => "REEFY: One More Round",
-  "es-ES" => "REEFY: Otra ronda"
+  "en-US" => "REEFY: Eat, Grow, Dodge",
+  "es-ES" => "REEFY: Come, crece, esquiva"
 }.freeze
-MARKETING_VERSION = "1.0.5"
+MARKETING_VERSION = "1.0.0"
 
 def repo_root
   candidate = File.expand_path("../..", __dir__)
@@ -411,7 +413,7 @@ platform :ios do
     upload_to_testflight(
       api_key: asc_api_key,
       app_identifier: BUNDLE_ID,
-      apple_id: ASC_APP_ID,
+      apple_id: ASC_APP_ID.empty? ? nil : ASC_APP_ID,
       skip_waiting_for_build_processing: true,
       skip_submission: true,
       uses_non_exempt_encryption: false

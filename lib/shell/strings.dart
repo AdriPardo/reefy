@@ -677,7 +677,7 @@ class Strings implements ReminderCopy {
         'Take $n big bites',
         'Haz $n bocados grandes',
       ),
-      MissionKind.dodgeTotal => _t('Let $n bombs pass', 'Deja pasar $n bombas'),
+      MissionKind.dodgeTotal => _t('Dodge $n jellyfish', 'Esquiva $n medusas'),
       MissionKind.sortColorTotal => _t(
         'Eat $n $color fish',
         'Cómete $n peces de color $color',

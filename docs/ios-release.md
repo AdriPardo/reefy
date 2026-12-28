@@ -112,29 +112,26 @@ The listing lives in `fastlane/metadata` (Spanish `es-ES` is the copy to treat a
 | Price | Free, set by hand in App Store Connect. The lane does not send a price or a country list |
 | Screenshots | `fastlane/screenshots/<locale>/`, 6.9-inch iPhone 1320×2868 (`iphone69_*`) and 13-inch iPad 2064×2752 (`ipad13_*`) |
 
-The store name is not the bare word REEFY. Apple rejected that name because another app already uses it. The name on the home screen stays REEFY.
+The store name is "REEFY: Eat, Grow, Dodge" (en-US) and "REEFY: Come, crece, esquiva" (es-ES), in `name.txt` and in `STORE_NAMES` in `ios/fastlane/Fastfile`. The name on the home screen stays REEFY.
 
-The six shots are the menu, a late round on four belts, a new-color splash, achievements, the coin shop with the daily deal, and daily plus weekly missions. None of them show an ad or a real-money purchase. The es-ES set uses the Spanish UI. The en-US set uses the English UI. Apple scales a 6.9-inch set to the smaller iPhone sizes, so there is no separate 6.5-inch set. The app runs on iPad too, so App Store Connect also needs the 13-inch iPad set; it is captured on a 1032×1376 iPad screen, where `TabletFrame` scales the phone layouts up.
+The six shots are the menu, a dive with fish to eat and dodge, the splash, achievements, the coin shop, and daily plus weekly missions. None of them show an ad or a real-money purchase. The es-ES set uses the Spanish UI and the en-US set the English UI. Apple scales the 6.9-inch set to smaller iPhones. The 13-inch iPad set is captured on a 1032×1376 screen, where `TabletFrame` scales the phone layouts up.
 
-Privacy and support are live. Do not use `reefy-app.pages.dev` without the `-5wa` suffix; that host belongs to someone else.
+Privacy, support and account deletion pages are in `docs/` and are served by Cloudflare Pages once the `reefy-app` project exists (see `docs/reefy-launch-setup.md`). If that name is taken, change the host in every listing file.
 
 - Privacy: `https://reefy-app.pages.dev/privacy/`
 - Support: `https://reefy-app.pages.dev/support/`
+- Account deletion: `https://reefy-app.pages.dev/delete-account/`
 
-Those URLs are in `privacy_url.txt` and `support_url.txt` for `es-ES` and `en-US`. There is no marketing URL. The upload lane still requires the workflow inputs and rejects a placeholder host. Pass the same two URLs when you start **iOS metadata**.
-
-The pages in the repo are `docs/privacy/index.html` and `docs/support/index.html`.
-
-The metadata lane does not upload review contact or review notes. Apple rejects a review detail that has notes and no `contactFirstName`, and the contact does not belong in the repo. Before you submit, fill the contact and paste these notes in App Store Connect:
+The metadata lane does not upload the review contact or notes. Fill the contact in App Store Connect and paste these notes:
 
 ```text
-No demo account is required. REEFY is an offline portrait game. There is no login, no ads, and no in-app purchase in this version.
+No demo account is required. REEFY is a portrait game that works offline. Rankings and leagues are optional; joining uses an anonymous account or Sign in with Google/Apple. The game shows AdMob ads (rewarded videos the player chooses, and occasional interstitials between dives) and sells coins, bundles and "Remove ads".
 
-How to review: open the app, tap Play, and tap the bin that matches the color of the object at the front of the conveyor. A wrong tap or an object that reaches the end costs a life. Pause freezes the belt. Coins buy cosmetic looks only; they do not change the rules.
+How to review: open the app, tap Play and drag anywhere to swim. Eat fish smaller than yours (no red halo) to grow, avoid bigger ones and jellyfish. If the hunger ring empties or a big fish bites you, you lose a life.
 
-No se necesita una cuenta de demostración. REEFY es un juego vertical sin conexión. Esta versión no tiene inicio de sesión, anuncios ni compras dentro de la app.
+No se necesita cuenta de demostración. REEFY es un juego vertical que funciona sin conexión. Los rankings y las ligas son opcionales; para entrar se usa una cuenta anónima o Google/Apple. El juego muestra anuncios de AdMob y vende monedas, packs y «Quitar anuncios».
 
-Para revisar: abre la app, toca Jugar y toca el cubo del mismo color que el objeto de delante. Un error o un objeto que llega al final cuesta una vida. Pausa congela la cinta. Las monedas solo compran estilos.
+Para revisar: abre la app, toca Jugar y desliza para nadar. Come peces más pequeños (sin halo rojo) para crecer y esquiva los grandes y las medusas. Si el anillo de hambre se vacía o te muerde un pez grande, pierdes una vida.
 ```
 
 Regenerate screenshots from the repo root:
@@ -162,29 +159,16 @@ In App Store Connect, set the primary language to Spanish (Spain) if it is not a
 
 ## App Privacy questionnaire
 
-`ios/Runner/PrivacyInfo.xcprivacy` matches **Data Not Collected**:
-
-- `NSPrivacyTracking` is false
-- `NSPrivacyTrackingDomains` is empty
-- `NSPrivacyCollectedDataTypes` is empty
-- The only required-reason API is file timestamp (`C617.1`), for the local save file. That is not data collection.
-
-In App Store Connect → App Privacy, answer **No** to “Do you or your third-party partners collect data from this app?”. Do not declare tracking, contact info, identifiers, usage data, or diagnostics. The save file never leaves the device.
+`ios/Runner/PrivacyInfo.xcprivacy` lists what the app and its SDKs collect: user id, email and name (only after Google/Apple sign-in), gameplay content and product interaction (rankings, opt-in analytics), plus AdMob's own manifest. Answer App Store Connect → App Privacy to match it and `docs/privacy/index.html`. Tracking is declared only through AdMob after the ATT prompt.
 
 ## Production checklist
 
 Already done in the project:
 
-- Export compliance: `ITSAppUsesNonExemptEncryption` is false, and the TestFlight upload sends the same answer
-- Age rating answers are all “none” (4+)
+- Export compliance: `ITSAppUsesNonExemptEncryption` is false
+- Age rating answers are all "none" (4+)
 - Screenshots and listing copy for es-ES and en-US
-- Automatic signing for team `2Q5F3SY9XM`
-- Bundle id `com.reefyapp.game`, App Store Connect app `6841817894`
+- Automatic signing for team `2Q5F3SY9XM`, bundle id `com.reefyapp.game`
+- The TestFlight workflow waits until the App Store Connect secrets exist
 
-Still yours:
-
-1. Run **iOS metadata** with the live privacy and support URLs above. The pages are already hosted.
-2. In App Store Connect, set the price to Free and choose the countries. The metadata lane does not send a price or a territory list. Confirm the Paid Applications agreement is active.
-3. When you are ready to submit for review, check the content-rights box (the icon and the tones in this repo are the ones shipped), enter the review contact, paste the notes above, and submit from App Store Connect. Neither workflow submits for you.
-4. Bump `pubspec.yaml` when the version customers see should change (`1.0.5+1` → `1.1.0+1`). The `+` number is not the TestFlight build number; CI replaces the build number. Also set `MARKETING_VERSION` in `ios/fastlane/Fastfile` to the same marketing version.
-5. Google Play stays manual.
+Still yours: the steps in `docs/reefy-launch-setup.md` (App Store Connect app, IAPs, secrets, price and countries, review contact). Bump `pubspec.yaml` and `MARKETING_VERSION` in `ios/fastlane/Fastfile` together when the visible version changes.

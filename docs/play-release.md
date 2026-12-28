@@ -92,7 +92,7 @@ Paste the privacy policy URL. Supply does not send it:
 
 Spanish and English titles, short descriptions, and full descriptions live in `android/fastlane/metadata/android/`. The iOS screenshots are 1320×2868, which is about 2.17:1. Play phone screenshots must be at most 2:1, so they are not reused.
 
-Play tablet screenshots (7-inch 1200×1920 and 10-inch 1600×2560, portrait, six per locale) live in `android/fastlane/metadata/android/<locale>/images/{sevenInchScreenshots,tenInchScreenshots}/`. Regenerate them with `STORE_SCREENSHOTS=1 STORE_SCREENSHOTS_SET=play flutter test test/store_screenshots_test.dart`. The `internal` lane does not upload images (`skip_upload_images: true`); add them by hand in Play Console.
+Play screenshots (phone 1080×1920, 7-inch 1200×1920 and 10-inch 1600×2560, portrait, six per locale), the 512 icon and the 1024×500 feature graphic live in `android/fastlane/metadata/android/<locale>/images/`. Regenerate the screenshots with `STORE_SCREENSHOTS=1 STORE_SCREENSHOTS_SET=play flutter test test/store_screenshots_test.dart` and the graphics with `python3 tool/make_play_graphics.py`. The `internal` lane uploads them with the listing.
 
 ## Version code
 

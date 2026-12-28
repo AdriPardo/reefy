@@ -50,6 +50,9 @@ class AdMobGateway extends ChangeNotifier implements AdGateway {
   Future<void> start() => _starting ??= _start();
 
   Future<void> _start() async {
+    if (!AdConfig.ready) {
+      return;
+    }
     try {
       await _gatherConsent();
       await _requestTracking();
@@ -77,6 +80,9 @@ class AdMobGateway extends ChangeNotifier implements AdGateway {
 
   @override
   Future<bool> consentUndecided() async {
+    if (!AdConfig.ready) {
+      return false;
+    }
     try {
       await _updateConsentInfo();
       final ConsentStatus status = await ConsentInformation.instance
