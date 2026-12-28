@@ -51,14 +51,14 @@ difficulty step, mistakes, mode, level), `combo_reached`,
 `analytics_allowed`, plus Firebase's automatic `first_open` and
 `session_start`. No name, email, or advertising identifier. The iOS build links
 `FirebaseAnalyticsCore` (`FIREBASE_ANALYTICS_WITHOUT_ADID=true` in the
-Fastfile), and Android removes the `AD_ID` permission.
+Fastfile). AdMob still uses the advertising id for ads, after consent.
 
 ## Android native file
 
-`android/app/google-services.json` is not in the repository. The Android app
-in project `reefy-app` is already named in `lib/core/firebase_config.dart`,
-and the game calls `Firebase.initializeApp` with those options, so a release
-build does not need the file.
+`android/app/google-services.json` is not in the repository. After the
+Firebase apps exist, paste the keys into `lib/core/firebase_config.dart`.
+The game calls `Firebase.initializeApp` with those options, so a release
+build does not need the native file.
 
 The Google services Gradle plugin is applied only when
 `android/app/google-services.json` is present. To use that file in CI, set

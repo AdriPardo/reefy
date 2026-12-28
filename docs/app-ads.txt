@@ -1,1 +1,5 @@
-google.com, pub-1413290666024098, DIRECT, f08c47fec0942fa0
+# Placeholder. REEFY does not have an AdMob publisher id yet.
+# After the AdMob account exists, replace this file with the line AdMob shows,
+# for example:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+# Then host it at https://reefy-app.pages.dev/app-ads.txt

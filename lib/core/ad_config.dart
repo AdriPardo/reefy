@@ -8,8 +8,8 @@ import 'package:flutter/foundation.dart';
 /// build never serves test ads.
 ///
 /// App ids in ios/Runner/Info.plist and
-/// android/app/src/main/AndroidManifest.xml are the real ones. See
-/// docs/admob-setup.md.
+/// android/app/src/main/AndroidManifest.xml are Google's sample ids until
+/// REEFY's AdMob apps exist. See docs/admob-setup.md.
 abstract final class AdConfig {
   // Production ad units. Used only in release builds.
   static const String _androidInterstitial = '';

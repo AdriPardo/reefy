@@ -1,6 +1,6 @@
 # REEFY — Architecture
 
-The playable round, the local save, and the meta screens live in this tree. Domain rules stay in pure Dart. Flame draws the belt and forwards taps. The shell shows the HUD, pause, results, and the menu screens. Analytics, ads, and the store are interfaces. The only vendor SDK is Firebase Analytics, which sends nothing until the player says yes (see `docs/firebase-setup.md`).
+The playable dive, the local save, and the meta screens live in this tree. Domain rules stay in pure Dart. Flame draws the reef and forwards the drag. The shell shows the HUD, pause, results, and the menu screens. Analytics, ads, purchases, and online play sit behind interfaces. Firebase, AdMob, and the stores stay off until their keys exist and the player opts in.
 
 The Unity 6.3 project that landed on `master` in pull request 1 has been replaced. The current engine is Flutter for the app shell and Flame for the playfield. There is no second engine tree in this repository.
 

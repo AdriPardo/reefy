@@ -9,10 +9,10 @@ no ceiling, and new things (pearl fish, species, shoals, jellyfish, golden
 fish, pufferfish, currents) arrive one at a time. Combos lead to frenzy, where
 you can eat anything for a few seconds.
 
-It shares its shell with its sibling game Tangle: levels, daily rewards and
-streak, missions, achievements and titles, the coin shop, weekly leagues and
-rankings, AdMob ads, in-app purchases, push reminders and the animated splash
-with the permission flow.
+Between dives the game keeps levels, daily rewards and streak, missions,
+achievements and titles, the coin shop, weekly leagues and rankings, AdMob ads,
+in-app purchases, push reminders and the animated splash with the permission
+flow.
 
 What is still needed before release (Firebase, AdMob, store apps and repo
 secrets): `docs/reefy-launch-setup.md`.

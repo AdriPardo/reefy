@@ -44,7 +44,7 @@ jobs:
       HAS_PLAY_SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Require the upload keystore
         env:
@@ -80,6 +80,12 @@ jobs:
           umask 077
           printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d '\n' | base64 -d > android/app/google-services.json
 
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -100,7 +106,7 @@ jobs:
           flutter build appbundle --release --build-number="$ANDROID_BUILD_NUMBER"
 
       - name: Keep the app bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reefy-release-aab
           path: build/app/outputs/bundle/release/app-release.aab

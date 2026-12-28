@@ -189,12 +189,15 @@ void main() {
         bestMultiplier = milestone.multiplier;
       }
     }
+    // Fever lets the player eat a bigger fish, which doubles the base again.
+    const int frenzyBiggerBite = 2;
     final int best =
         (config.pointsPerCorrect + config.perfectBonus) *
         config.wildMultiplier *
+        frenzyBiggerBite *
         bestMultiplier *
         config.feverMultiplier;
-    expect(best, lessThanOrEqualTo(240));
+    expect(best, lessThanOrEqualTo(480));
     expect(config.dodgePoints, lessThanOrEqualTo(5));
   });
 

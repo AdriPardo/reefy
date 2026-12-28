@@ -24,13 +24,13 @@ export interface RunReport {
 
 export const LIMITS = {
   /**
-   * Most points one sort can give: (10 base + 5 perfect) x2 wild x4 combo
-   * x2 fever.
+   * Most points one bite can give: (10 base + 5 big bite) x2 golden
+   * x2 frenzy bite of a bigger fish x4 combo x2 fever.
    */
-  maxPointsPerSort: 240,
+  maxPointsPerSort: 480,
   dodgePoints: 5,
-  /** Sorts per playing second, with four fast belts and some slack. */
-  maxSortsPerSecond: 8,
+  /** Bites per playing second, with shoals of up to five and some slack. */
+  maxSortsPerSecond: 16,
   /** A round longer than this is not believed. */
   maxDurationSeconds: 3 * 60 * 60,
   /** Clock difference allowed between phone and server, in seconds. */

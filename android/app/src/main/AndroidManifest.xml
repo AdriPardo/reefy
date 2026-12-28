@@ -13,7 +13,7 @@
         android:appCategory="game"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
-        <!-- Real AdMob Android app id. Unit ids stay on Google's test units in debug/profile. -->
+        <!-- Google sample AdMob Android app id. Replace with REEFY's real id before serving production ads. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713" />
