@@ -7,7 +7,7 @@ import 'package:reefy/rules/round_config.dart';
 void main() {
   test('product identity matches the specification', () {
     expect(ProductInfo.name, 'REEFY');
-    expect(ProductInfo.tagline, 'A simple game. One more round.');
+    expect(ProductInfo.tagline, 'Eat. Grow. Dodge. One more dive.');
     expect(ProductInfo.saveVersion, 4);
     expect(ProductInfo.companyName, 'Reefy');
     expect(ProductInfo.applicationId, 'com.reefyapp.game');

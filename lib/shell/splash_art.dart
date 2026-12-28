@@ -3,6 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import 'package:reefy/game/fish_art.dart';
+import 'package:reefy/game/presentation.dart';
+import 'package:reefy/rules/object_color.dart';
 import 'package:reefy/shell/reefy_colors.dart';
 
 /// Timeline of the splash intro, as fractions of [SplashArt.introDuration].
@@ -242,7 +245,7 @@ class SplashPainter extends CustomPainter {
         }
       }
       final Color color = SplashArt.ribbons[i];
-      final double width = u * 0.034;
+      final double width = u * 0.012;
       canvas.drawPath(
         path,
         Paint()
@@ -250,7 +253,7 @@ class SplashPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = width * 2.2
-          ..color = color.withValues(alpha: 0.28)
+          ..color = color.withValues(alpha: 0.18)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, width * 0.9),
       );
       canvas.drawPath(
@@ -260,7 +263,7 @@ class SplashPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = width
-          ..color = color,
+          ..color = color.withValues(alpha: 0.45),
       );
       // Glossy highlight along the top of the ribbon.
       canvas.drawPath(
@@ -296,32 +299,35 @@ class SplashPainter extends CustomPainter {
       final Offset p = local <= 0
           ? _rowPosition(i, c, u)
           : _ribbonPoint(i, local, c, u, settle);
-      // Squash in the direction of travel while flying.
-      final double speed = local > 0 && local < 1 ? 1 : 0;
       final Color color = SplashArt.ribbons[i];
-      final double r = radius * (1 + 0.15 * speed);
+      final double r = radius * 1.15;
       canvas.drawCircle(
         p,
         r * 1.6,
         Paint()
-          ..color = color.withValues(alpha: 0.35)
+          ..color = color.withValues(alpha: 0.3)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.8),
       );
-      canvas.drawCircle(
-        p,
-        r,
-        Paint()
-          ..shader = ui.Gradient.radial(
-            p + Offset(-r * 0.35, -r * 0.4),
-            r * 1.4,
-            <Color>[
-              Color.lerp(color, const Color(0xFFFFFFFF), 0.55)!,
-              color,
-              Color.lerp(color, const Color(0xFF000000), 0.35)!,
-            ],
-            const <double>[0, 0.45, 1],
-          ),
+      // Each fish swims along its wake, head first.
+      final Offset ahead = local <= 0
+          ? p + const Offset(-1, 0)
+          : _ribbonPoint(i, math.min(1, local + 0.01), c, u, settle);
+      final Offset dir = ahead - p;
+      final double angle = dir.distance < 1e-6
+          ? 0
+          : math.atan2(dir.dy, dir.dx) + math.pi;
+      canvas.save();
+      canvas.translate(p.dx, p.dy);
+      canvas.rotate(angle);
+      ObjectArt.draw(
+        canvas,
+        Rect.fromCenter(center: Offset.zero, width: r * 2.6, height: r * 2),
+        ObjectShape.rounded,
+        ObjectColor.values[i],
+        ObjectKind.normal,
+        clock: t * 4,
       );
+      canvas.restore();
     }
   }
 
@@ -369,17 +375,16 @@ class SplashPainter extends CustomPainter {
       canvas.translate(at.dx, at.dy);
       canvas.rotate(p.spin * time * 6);
       final double s = p.size * u;
-      if (p.round) {
-        canvas.drawCircle(Offset.zero, s * 0.5, paint);
-      } else {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset.zero, width: s, height: s * 0.5),
-            Radius.circular(s * 0.15),
-          ),
-          paint,
-        );
-      }
+      // Bubbles: a ring with a glint.
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1, s * 0.12);
+      canvas.drawCircle(Offset.zero, s * 0.5, paint);
+      canvas.drawCircle(
+        Offset(-s * 0.15, -s * 0.15),
+        s * 0.1,
+        Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: fade),
+      );
       canvas.restore();
     }
   }

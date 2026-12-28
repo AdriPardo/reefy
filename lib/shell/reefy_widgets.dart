@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:reefy/game/fish_art.dart';
+import 'package:reefy/game/presentation.dart';
 
 import 'package:reefy/services/audio.dart';
 import 'package:reefy/services/haptics.dart';
@@ -148,7 +150,7 @@ class _NightBackgroundState extends State<NightBackground>
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFF1C2452), ReefyColors.inkDeep],
+          colors: <Color>[Color(0xFF0F4A6E), ReefyColors.inkDeep],
         ),
       ),
       child: Stack(
@@ -192,32 +194,30 @@ class _FloatingShapes extends CustomPainter {
       final double x =
           baseX * size.width + math.sin(t * math.pi * 2 * speed + phase) * 18;
       _paint.color = color.withValues(alpha: 0.13);
-      final double angle = t * math.pi * 2 * (i.isEven ? 1 : -1) + phase;
       canvas.save();
       canvas.translate(x, y);
-      canvas.rotate(angle);
-      switch (i % 3) {
-        case 0:
-          canvas.drawCircle(Offset.zero, radius, _paint);
-        case 1:
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromCenter(
-                center: Offset.zero,
-                width: radius * 1.8,
-                height: radius * 1.8,
-              ),
-              Radius.circular(radius * 0.4),
+      if (i % 3 == 0) {
+        // A bubble rising.
+        _paint
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = const Color(0x22FFFFFF);
+        canvas.drawCircle(Offset.zero, radius * 0.6, _paint);
+        _paint.style = PaintingStyle.fill;
+      } else {
+        // A fish silhouette drifting by.
+        canvas.rotate(math.sin(t * math.pi * 2 + phase) * 0.15 + math.pi / 2);
+        canvas.drawPath(
+          ObjectArt.shape(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: radius * 2.4,
+              height: radius * 1.8,
             ),
-            _paint,
-          );
-        default:
-          final Path p = Path()
-            ..moveTo(0, -radius)
-            ..lineTo(radius, radius * 0.8)
-            ..lineTo(-radius, radius * 0.8)
-            ..close();
-          canvas.drawPath(p, _paint);
+            ObjectShape.rounded,
+          ),
+          _paint,
+        );
       }
       canvas.restore();
     }

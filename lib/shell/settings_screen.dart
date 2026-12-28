@@ -85,10 +85,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 Row(
                   children: <Widget>[
-                    const Icon(
-                      Icons.volume_up_rounded,
-                      color: ReefyColors.sun,
-                    ),
+                    const Icon(Icons.volume_up_rounded, color: ReefyColors.sun),
                     const SizedBox(width: 8),
                     Text(s.effects, style: label),
                   ],
@@ -104,10 +101,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 Row(
                   children: <Widget>[
-                    const Icon(
-                      Icons.vibration_rounded,
-                      color: ReefyColors.sun,
-                    ),
+                    const Icon(Icons.vibration_rounded, color: ReefyColors.sun),
                     const SizedBox(width: 8),
                     Expanded(child: Text(s.vibration, style: label)),
                     Switch(
@@ -202,10 +196,7 @@ class SettingsScreen extends StatelessWidget {
               onTap: () => services.showAdPrivacyOptions(),
               child: Row(
                 children: <Widget>[
-                  const Icon(
-                    Icons.privacy_tip_rounded,
-                    color: ReefyColors.sky,
-                  ),
+                  const Icon(Icons.privacy_tip_rounded, color: ReefyColors.sky),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

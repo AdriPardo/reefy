@@ -1,1 +1,1 @@
-Ahora REEFY también se juega en tablets, con el diseño ampliado a pantalla completa. Las ligas semanales te apuntan solas a la liga de la semana siguiente. Mejoras y correcciones.
+Primera versión de REEFY. ¡Al agua!

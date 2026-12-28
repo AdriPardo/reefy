@@ -14,7 +14,29 @@ permissions:
   contents: read
 
 jobs:
+  ready:
+    name: Check store secrets
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A push before the store accounts exist skips quietly instead of
+          # failing. A manual run always goes on and names what is missing.
+          if [ -n "$KEY" ] || [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Store secrets are not set yet. See docs/reefy-launch-setup.md. Skipping."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
   testflight:
+    needs: ready
+    if: needs.ready.outputs.go == 'true'
     name: Build and upload
     runs-on: macos-latest
     timeout-minutes: 90

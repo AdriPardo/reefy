@@ -45,11 +45,12 @@ class GameplayArgs {
 /// pushed back so the player learns the verb before anything new appears.
 RoundConfig tutorialConfig() {
   return RoundConfig(
-    beltSpeed: 0.22,
-    spawnInterval: 1.8,
+    beltSpeed: 0.18,
+    spawnInterval: 1.2,
+    safeOpeningSeconds: 14,
     difficultySteps: <DifficultyStep>[
-      DifficultyStep(atSeconds: 14, beltSpeed: 0.28),
-      DifficultyStep(atSeconds: 20, spawnInterval: 1.4),
+      DifficultyStep(atSeconds: 14, beltSpeed: 0.24),
+      DifficultyStep(atSeconds: 20, spawnInterval: 0.95),
       for (final DifficultyStep step in defaultDifficultySteps)
         DifficultyStep(
           atSeconds: step.atSeconds + 20,
@@ -199,6 +200,7 @@ class _GameplayScreenState extends State<GameplayScreen>
         dodged: s.dodged,
         coin: s.coinPlus,
         swap: s.swapCue,
+        grew: s.grew,
       ),
     );
     game.guide = _tutorial;
@@ -207,7 +209,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     _game = game;
     services.noteRoundStarted(mode: _modeName);
     if (_tutorial) {
-      _notice = _Notice(icon: Icons.touch_app_rounded, title: s.tutorialTap);
+      _notice = _Notice(icon: Icons.swipe_rounded, title: s.tutorialTap);
       _noticeTimer = Timer(const Duration(seconds: 6), () {
         if (mounted) {
           setState(() => _notice = null);
@@ -967,7 +969,7 @@ class _CountdownView extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox.expand(
       child: ColoredBox(
-        color: const Color(0x660B1028),
+        color: const Color(0x6604182C),
         child: Center(
           child: TweenAnimationBuilder<double>(
             key: ValueKey<int>(value),
@@ -1053,7 +1055,7 @@ class _SplashViewState extends State<_SplashView>
         margin: const EdgeInsets.symmetric(horizontal: 32),
         padding: const EdgeInsets.fromLTRB(18, 12, 22, 12),
         decoration: BoxDecoration(
-          color: const Color(0xD9141B3A),
+          color: const Color(0xD90B3A5C),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: splash.color, width: 3),
           boxShadow: <BoxShadow>[
@@ -1143,7 +1145,7 @@ class _NoticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xEE141B3A),
+      color: const Color(0xEE0B3A5C),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(color: notice.color, width: 2),

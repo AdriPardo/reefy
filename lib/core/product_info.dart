@@ -4,7 +4,7 @@
 /// This library does not import Flame or Flutter.
 abstract final class ProductInfo {
   static const String name = 'REEFY';
-  static const String tagline = 'A simple game. One more round.';
+  static const String tagline = 'Eat. Grow. Dodge. One more dive.';
 
   /// Current local save version. Version 1 is the first field set and migrates
   /// forward. See `PlayerSave`.

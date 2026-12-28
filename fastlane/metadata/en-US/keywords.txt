@@ -1,1 +1,1 @@
-puzzle,casual,color,sorting,reflex,offline,arcade,bins,conveyor,tap,free
+fish,ocean,reef,eat,grow,swim,endless,runner,arcade,casual,dodge,sea,io

@@ -1,7 +1,5 @@
 import 'dart:math';
 
-import 'package:reefy/rules/belt_object.dart';
-import 'package:reefy/rules/classification.dart';
 import 'package:reefy/rules/adaptive_pace.dart';
 import 'package:reefy/rules/difficulty.dart';
 import 'package:reefy/rules/object_color.dart';
@@ -10,24 +8,21 @@ import 'package:reefy/rules/round_event.dart';
 import 'package:reefy/rules/round_result.dart';
 import 'package:reefy/rules/round_transitions.dart';
 import 'package:reefy/rules/spawn_schedule.dart';
+import 'package:reefy/rules/swim_fish.dart';
 
 export 'package:reefy/rules/round_transitions.dart' show RoundStatus;
 
-/// One endless round.
+/// One endless swim.
 ///
-/// The lead object is the one closest to the classification end, measured as
-/// a fraction of the belt, across every lane. A container press classifies
-/// only that object. Reaching the end unresolved spends a life, the same as a
-/// wrong color, except for a bomb, which is supposed to leave. Either mistake
-/// clears the combo. At zero lives the round stops.
+/// The player's fish follows the finger. Fish drift down the screen; touching
+/// one smaller than you eats it (points, combo, growth, a fuller belly).
+/// Touching a bigger one, or a jellyfish, costs a life and clears the combo.
+/// An empty belly also costs a life, so hiding in a corner is not a plan.
+/// At zero lives the swim ends.
 ///
-/// Speed, spawn gap, active colors, lanes, special objects, and container
-/// swaps follow [RoundConfig.difficultySteps]. Paused time does not move
-/// objects, spawn, or change lives and score.
-///
-/// Containers are pressed by color, not by place. [binOrder] says where each
-/// color sits; once swaps are on, two containers trade places every so often
-/// after a warning of [RoundConfig.swapWarningSeconds].
+/// Speed grows with no ceiling. Species, shoals, jellyfish, golden fish,
+/// pufferfish and currents arrive through [RoundConfig.difficultySteps], one
+/// at a time. Paused time moves nothing.
 class Round {
   Round({
     this.config = const RoundConfig(),
@@ -45,41 +40,38 @@ class Round {
          spawnInterval: config.spawnInterval,
          steps: config.difficultySteps,
          colors: config.openingColors.clamp(2, ObjectColor.values.length),
-         lanes: config.openingLanes.clamp(1, maxLanes),
        ),
        _pace = AdaptivePace(config.pace),
-       _order = ObjectColor.values.sublist(
-         0,
-         config.openingColors.clamp(2, ObjectColor.values.length),
-       ),
        score = 0,
        lives = config.startingLives,
        _status = RoundStatus.playing;
 
+  /// Player's resting place: centered, low on the screen.
+  static const double startX = 0.5;
+  static const double startY = 0.78;
+
+  /// Highest and lowest the player may swim, as screen-height fractions.
+  static const double minPlayerY = 0.3;
+  static const double maxPlayerY = 0.92;
+
+  /// Player radius as a share of the screen width. Fish radii scale from it
+  /// by size, so the player always looks the same and the world zooms out
+  /// as it grows.
+  static const double playerRadius = 0.065;
+
   final RoundConfig config;
   final Random _random;
-
-  /// Novelties the player has already been shown a banner for, by
-  /// [noveltyKey]. Those arrive without stopping the belts; only the first
-  /// time ever gets the freeze and the banner. The round adds each key it
-  /// announces.
   final Set<String> knownNovelties;
   final List<ObjectColor>? _scriptedColors;
   final SpawnSchedule _schedule;
   final DifficultyCursor _difficulty;
   AdaptivePace _pace;
-  final List<BeltObject> _objects = <BeltObject>[];
+  final List<SwimFish> _fish = <SwimFish>[];
   final List<ScoreMark> _scoreMarks = <ScoreMark>[];
 
-  /// Active colors in container order, left to right.
-  final List<ObjectColor> _order;
-  double _nextSwapAt = double.infinity;
-  double _swapsStartedAt = 0;
-  double _swapWarnUntil = -1;
-  (ObjectColor, ObjectColor)? _pendingSwap;
-
-  /// Real playing time before which nothing new may arrive.
-  double _calmUntil = -1;
+  /// Screen height divided by width. The playfield sets it so contact
+  /// distances are round on screen.
+  double aspect = 1.9;
 
   int score;
   int lives;
@@ -88,14 +80,36 @@ class Round {
   int _scriptIndex = 0;
   bool _started = false;
 
+  double playerX = startX;
+  double playerY = startY;
+  double _targetX = startX;
+  double _targetY = startY;
+
+  /// Player size. Starts at 1 and only grows.
+  double playerSize = 1;
+
+  /// Growth stage: each doubling of [playerSize] is one stage.
+  int growthStage = 0;
+
+  /// Belly from 0 (starving) to 1 (full).
+  double hunger = 1;
+
   int combo = 0;
   int bestCombo = 0;
   int cleanStreak = 0;
   int bestCleanStreak = 0;
   int mistakes = 0;
+
+  /// Fish eaten. Named like the shared result field.
   int objectsSorted = 0;
+
+  /// Big bites.
   int perfectSorts = 0;
+
+  /// Jellyfish that swam past untouched.
   int bombsDodged = 0;
+
+  /// Pearls eaten.
   int coinsCollected = 0;
   int feversReached = 0;
   double elapsed = 0;
@@ -107,23 +121,24 @@ class Round {
   bool secondChanceUsed = false;
   bool continueUsed = false;
 
-  /// Increments each time two containers trade places.
+  /// Bumped when a current starts pushing.
   int swapSerial = 0;
 
-  /// Increments each time a swap is announced.
+  /// Bumped when a current is announced.
   int swapWarningSerial = 0;
 
-  /// Increments each time the schedule adds a color, a lane, or a kind.
   int unlockSerial = 0;
   RoundUnlock lastUnlock = RoundUnlock.none;
   ObjectKind? lastUnlockedKind;
-
-  /// [noveltyKey] of the latest unlock, or null.
   String? lastUnlockKey;
-
-  /// True when the latest unlock was new to the player and deserves a
-  /// banner; false when it arrived quietly.
   bool lastUnlockAnnounced = false;
+
+  int livesLostToMisses = 0;
+  int livesLostToWrongTaps = 0;
+  int livesLostToBombs = 0;
+
+  /// Bites since the last frame, for the playfield's effects.
+  final List<BiteResult> bites = <BiteResult>[];
 
   final List<int> _sortedByColor = List<int>.filled(
     ObjectColor.values.length,
@@ -132,155 +147,121 @@ class Round {
 
   double _slowUntil = -1;
   double _feverUntil = -1;
+  double _freezeLeft = 0;
+  double _hurtUntil = -1;
+  double _calmUntil = -1;
   ObjectColor? _forcedColor;
   ObjectKind? _forcedKind;
-  int _lastLane = 0;
+  int _bigInARow = 0;
+
+  double _nextSwapAt = double.infinity;
+  double _swapsStartedAt = 0;
+  double _warnUntil = -1;
+  double _currentUntil = -1;
+  int _pendingDirection = 0;
+  int _currentDirection = 0;
 
   RoundStatus get status => _status;
-
   bool get isGameOver => _status == RoundStatus.gameOver;
-
   bool get isPaused => _status == RoundStatus.paused;
-
   bool get slowMotionActive => elapsed < _slowUntil;
-
-  double _freezeLeft = 0;
-  double _graceUntil = -1;
-
-  /// Lives lost so far, by cause.
-  int livesLostToMisses = 0;
-  int livesLostToWrongTaps = 0;
-  int livesLostToBombs = 0;
-
-  /// True while the belts stand still for a new color, belt, or wave.
   bool get frozen => _freezeLeft > 0;
-
-  /// Seconds of the current freeze left, or 0.
   double get freezeLeft => _freezeLeft;
-
   bool get feverActive => elapsed < _feverUntil;
-
-  /// Seconds of fever left, or 0.
   double get feverLeft => feverActive ? _feverUntil - elapsed : 0;
 
-  /// Speed of lane 0 right now, including slow motion.
+  /// True for a moment after a hit: the player blinks and cannot be hurt.
+  bool get invulnerable => elapsed < _hurtUntil;
+
+  /// Scroll speed in screen heights per second.
   double get beltSpeed {
-    final double scheduled =
+    final double base =
         _difficulty.beltSpeed *
         speedMultiplier *
         _pace.config.startSpeed *
         _pace.speedFactor;
-    if (!slowMotionActive) {
-      return scheduled;
-    }
-    return scheduled * config.slowMotionFactor;
+    return slowMotionActive ? base * config.slowMotionFactor : base;
   }
 
-  /// Speed of [lane] right now, including slow motion.
-  double laneSpeed(int lane) => beltSpeed * config.laneFactor(lane);
-
-  /// Scheduled speed, before the slow-motion factor.
   double get scheduledBeltSpeed => _difficulty.beltSpeed;
 
-  /// How much faster than the opening the belts run now, from the endless
-  /// speed growth alone. 1 at the start, 2 after 200 s of schedule.
+  /// Grows with the difficulty clock, with no cap.
   double get speedMultiplier => 1 + config.speedGrowth * _pace.clock;
 
-  /// Belt speed now as a multiple of a new player's opening speed: the
-  /// faster start times the endless growth, without slow motion or relief.
+  /// Fastest speed reached, relative to the opening speed.
   double get topSpeed => _pace.config.startSpeed * speedMultiplier;
 
-  /// Gap between spawns right now, including any relief after a mistake.
+  /// Gap between spawns now, including any relief after a hit.
   double get spawnInterval {
-    final double grown =
+    final double shrunk =
         _difficulty.spawnInterval / (1 + config.gapGrowth * _pace.clock);
     final double floor = min(
       config.minSpawnInterval,
       _difficulty.spawnInterval,
     );
-    return max(floor, grown) * _pace.gapFactor;
+    return max(floor, shrunk) * _pace.gapFactor;
   }
 
-  /// Most objects that can arrive together, one per belt.
-  int get wave => min(_difficulty.wave, lanes);
-
-  /// How many colors (and containers) are active.
+  int get wave => _difficulty.wave;
   int get activeColors => _difficulty.colors;
+  List<ObjectColor> get colors => ObjectColor.values.sublist(0, activeColors);
 
-  /// The active colors, in declaration order.
-  List<ObjectColor> get colors =>
-      ObjectColor.values.sublist(0, _difficulty.colors);
-
-  /// The active colors in the order their containers stand, left to right.
-  /// Equal to [colors] until the first swap.
-  List<ObjectColor> get binOrder => List<ObjectColor>.unmodifiable(_order);
-
-  /// Place of [color]'s container, from 0 on the left, or -1 when inactive.
-  int slotOf(ObjectColor color) => _order.indexOf(color);
-
-  /// True once the schedule has turned container swaps on.
+  /// Reefy has one open sea; kept for the shared snapshot.
+  int get lanes => 1;
   bool get swapsActive => _difficulty.swaps;
-
-  /// The two containers about to trade places, or null.
-  (ObjectColor, ObjectColor)? get pendingSwap => _pendingSwap;
-
-  /// Seconds left before the announced swap, or 0.
-  double get swapWarningLeft =>
-      _pendingSwap == null ? 0 : max(0, _swapWarnUntil - elapsed);
-
-  /// How many belts are running.
-  int get lanes => _difficulty.lanes;
-
-  /// Special kinds that may spawn now.
   Set<ObjectKind> get unlockedKinds => _difficulty.unlocked;
-
-  /// Seconds of the difficulty schedule played, including any head start.
-  /// Equal to [elapsed] when the pace is fixed.
   double get difficultyClock => _pace.clock;
-
-  /// How fast the schedule is playing right now, relative to real time.
   double get pace => _pace.pace;
-
-  /// How many difficulty steps have been applied. Zero at the opening values.
   int get difficultyStep => _difficulty.applied;
-
   int get multiplier => config.combos.multiplierFor(combo);
-
-  /// Correct sorts of [color] this round.
   int sortedOf(ObjectColor color) => _sortedByColor[color.index];
 
-  /// Objects currently on the belts, oldest spawn first.
-  ///
-  /// The list is live. Do not add, remove, or reorder it.
-  List<BeltObject> get objects => _objects;
+  /// Fish on screen.
+  List<SwimFish> get objects => _fish;
 
-  /// The object closest to the classification end, or null when empty.
-  ///
-  /// Equal positions defer to the older object (the smaller id).
-  BeltObject? get lead {
-    BeltObject? best;
-    for (final BeltObject object in _objects) {
-      if (best == null ||
-          object.position > best.position ||
-          (object.position == best.position && object.id < best.id)) {
-        best = object;
-      }
+  /// -1 or 1 while a current is announced but not yet pushing, else 0.
+  int get currentWarning => elapsed < _warnUntil ? _pendingDirection : 0;
+
+  /// -1 or 1 while a current pushes, else 0.
+  int get currentDirection => elapsed < _currentUntil ? _currentDirection : 0;
+
+  double get swapWarningLeft => currentWarning != 0 ? _warnUntil - elapsed : 0;
+
+  /// True when [fish] can be eaten right now.
+  bool edible(SwimFish fish) {
+    if (fish.kind == ObjectKind.bomb) {
+      return false;
     }
-    return best;
+    if (fish.kind == ObjectKind.wild || feverActive) {
+      return true;
+    }
+    return fish.size < playerSize;
   }
 
-  /// Places the opening object and arms the spawn clock.
+  /// Fish radius as a share of the screen width.
+  double radiusOf(SwimFish fish) =>
+      playerRadius * (fish.size / playerSize).clamp(0.25, 3.0);
+
+  /// The finger asks the player to swim toward ([x], [y]), in screen
+  /// fractions. The player gets there at [RoundConfig.playerSpeed].
+  void steer(double x, double y) {
+    _targetX = x.clamp(playerRadius, 1 - playerRadius);
+    _targetY = y.clamp(minPlayerY, maxPlayerY);
+  }
+
+  /// Moves the swim target by ([dx], [dy]) screen fractions: the finger
+  /// drags the fish relative to where it is, so it never hides under the
+  /// thumb.
+  void steerBy(double dx, double dy) => steer(_targetX + dx, _targetY + dy);
+
   void begin() {
     if (_started || isGameOver) {
       return;
     }
     _started = true;
-    spawn();
+    spawn(x: 0.5, y: 0.05, sizeFactor: 0.5);
   }
 
-  /// Starts a fresh round: 0 points, full lives, combo cleared, opening speed.
-  /// [pace] replaces the pace settings, so a new round can follow the player's
-  /// latest results.
   void restart({PaceConfig? pace}) {
     if (pace != null) {
       _pace = AdaptivePace(pace);
@@ -289,11 +270,13 @@ class Round {
     lives = config.startingLives;
     _status = RoundStatus.playing;
     _freezeLeft = 0;
-    _graceUntil = -1;
+    _hurtUntil = -1;
+    _calmUntil = -1;
     livesLostToMisses = 0;
     livesLostToWrongTaps = 0;
     livesLostToBombs = 0;
-    _objects.clear();
+    _fish.clear();
+    bites.clear();
     _scoreMarks.clear();
     _schedule.reset(interval: config.spawnInterval);
     _pace.reset();
@@ -301,14 +284,19 @@ class Round {
       beltSpeed: config.beltSpeed,
       spawnInterval: config.spawnInterval,
     );
-    _order
-      ..clear()
-      ..addAll(ObjectColor.values.sublist(0, _difficulty.colors));
+    playerX = startX;
+    playerY = startY;
+    _targetX = startX;
+    _targetY = startY;
+    playerSize = 1;
+    growthStage = 0;
+    hunger = 1;
     _nextSwapAt = double.infinity;
     _swapsStartedAt = 0;
-    _swapWarnUntil = -1;
-    _pendingSwap = null;
-    _calmUntil = -1;
+    _warnUntil = -1;
+    _currentUntil = -1;
+    _pendingDirection = 0;
+    _currentDirection = 0;
     swapSerial = 0;
     swapWarningSerial = 0;
     _scriptIndex = 0;
@@ -341,11 +329,10 @@ class Round {
     _feverUntil = -1;
     _forcedColor = null;
     _forcedKind = null;
-    _lastLane = 0;
+    _bigInARow = 0;
     begin();
   }
 
-  /// Freezes belt time. False when the round is not playing.
   bool pause() {
     if (!RoundTransitions.canPause(_status)) {
       return false;
@@ -354,7 +341,6 @@ class Round {
     return true;
   }
 
-  /// Continues a paused round. False from playing or game over.
   bool resume() {
     if (!RoundTransitions.canResume(_status)) {
       return false;
@@ -363,7 +349,7 @@ class Round {
     return true;
   }
 
-  /// Restores one life, once, while the round is still playing.
+  /// Restores one life, once, while the swim is still on.
   bool restoreOneLife() {
     if (_status != RoundStatus.playing || secondChanceUsed) {
       return false;
@@ -376,10 +362,7 @@ class Round {
     return true;
   }
 
-  /// Slows the scheduled belt speed until [seconds] of playing time pass.
-  ///
-  /// Pausing freezes the timer. A second call while it is already running
-  /// does nothing, so one charge cannot stack.
+  /// Slows the reef for [seconds] of playing time. Does not stack.
   bool startSlowMotion({double? seconds}) {
     if (_status != RoundStatus.playing || slowMotionActive) {
       return false;
@@ -392,107 +375,75 @@ class Round {
     return true;
   }
 
-  /// Returns from game over with one life, once. Score and combo stay as they
-  /// were. This is the only jump out of game over besides [restart].
+  /// Back from game over with one life, once. The danger near the player is
+  /// cleared and the belly refilled, so the second chance is a real one.
   bool continueOnce() {
     if (!RoundTransitions.canContinue(_status) || continueUsed) {
       return false;
     }
     continueUsed = true;
     lives = 1;
+    hunger = 1;
+    _fish.removeWhere((SwimFish fish) => !edible(fish) && fish.y > 0.2);
+    _hurtUntil = elapsed + config.hurtGraceSeconds * 1.5;
     _status = RoundStatus.playing;
     return true;
   }
 
-  /// Puts one object on a belt. Returns null when the round is over or paused.
+  /// Puts one fish at the top. Null when the swim is over or paused.
   ///
-  /// With no [kind], a special kind may be rolled when the schedule has
-  /// unlocked one. With no [lane], the lane alternates at random between the
-  /// running belts.
-  BeltObject? spawn({
+  /// [sizeFactor] is the size relative to the player. With none, the size is
+  /// rolled: mostly smaller, sometimes bigger, more often bigger with time.
+  SwimFish? spawn({
     ObjectColor? color,
-    double position = 0,
     ObjectKind? kind,
-    int? lane,
+    double? x,
+    double y = -0.08,
+    double? sizeFactor,
   }) {
     if (_status != RoundStatus.playing) {
       return null;
     }
     final ObjectKind resolvedKind = kind ?? _nextKind();
-    final ObjectColor resolvedColor = color ?? _nextColor();
-    final BeltObject object = BeltObject(
+    final double factor = sizeFactor ?? _sizeFactor(resolvedKind);
+    final double size = playerSize * factor;
+    final double radius = playerRadius * factor.clamp(0.25, 3.0);
+    final double drift = (_random.nextDouble() - 0.5) * 0.12;
+    final SwimFish fish = SwimFish(
       id: _nextId,
-      color: resolvedColor,
+      color: color ?? _nextColor(),
       kind: resolvedKind,
-      lane: lane ?? _nextLane(),
-      position: position < 0 ? 0 : position,
-      alternateColor: resolvedKind == ObjectKind.chameleon
-          ? _otherColor(resolvedColor)
+      x:
+          x ??
+          radius + _random.nextDouble() * max(0.0, 1 - 2 * radius).toDouble(),
+      y: y,
+      size: size,
+      vx: resolvedKind == ObjectKind.bomb ? 0 : drift,
+      speedFactor: resolvedKind == ObjectKind.bomb
+          ? 0.75
+          : 0.85 + _random.nextDouble() * 0.35,
+      puffedSize: resolvedKind == ObjectKind.chameleon
+          ? playerSize * 1.6
           : null,
     );
     _nextId += 1;
-    _objects.add(object);
-    return object;
+    _fish.add(fish);
+    return fish;
   }
 
-  /// Classifies the lead object into [container].
-  ///
-  /// A correct color scores [RoundConfig.pointsPerCorrect] times the current
-  /// combo multiplier (and the wild, perfect, and fever bonuses) and removes
-  /// the object. A wrong color or a tapped bomb removes the object, spends one
-  /// life, and clears the combo. A call with no lead object, a call while
-  /// paused, and any call after game over, is ignored.
-  ClassificationResult classify(ObjectColor container) {
-    if (_status != RoundStatus.playing || frozen) {
-      return _ignored();
-    }
-    final BeltObject? current = lead;
-    if (current == null) {
-      return _ignored();
-    }
-    _objects.remove(current);
-    final bool matches =
-        current.kind == ObjectKind.wild ||
-        (current.kind != ObjectKind.bomb && current.color == container);
-    if (matches) {
-      return _scoreCorrect(current);
-    }
-    _registerMistake(
-      exited: false,
-      event: current.kind == ObjectKind.bomb ? RoundEvent.bomb : null,
-    );
-    return ClassificationResult(
-      verdict: ClassificationVerdict.wrong,
-      pointsAwarded: 0,
-      score: score,
-      lives: lives,
-      roundEnded: isGameOver,
-      combo: combo,
-      multiplier: multiplier,
-      kind: current.kind,
-      lane: current.lane,
-      position: current.position,
-    );
-  }
-
-  /// Moves the belts, resolves objects that fell off the end, then spawns.
-  ///
-  /// New objects appear at the spawn end, so they cannot leave on the same
-  /// step. A round that is paused or over does not move or spawn.
+  /// Advances the swim by [dt] seconds.
   void tick(double dt) {
+    bites.clear();
     if (_status != RoundStatus.playing || dt <= 0) {
       return;
     }
     if (_freezeLeft > 0) {
-      // Nothing moves, spawns, or counts down while an unlock is shown.
       _freezeLeft = max(0, _freezeLeft - dt);
       return;
     }
     elapsed += dt;
     final double intervalBefore = spawnInterval;
-    // One new thing at a time: nothing new during a swap warning or while
-    // the last novelty is still settling in.
-    final bool calm = elapsed >= _calmUntil && _pendingSwap == null;
+    final bool calm = elapsed >= _calmUntil && currentWarning == 0;
     _difficulty.catchUp(
       _pace.advance(dt, lives: lives, startingLives: config.startingLives),
       maxNovelties: calm ? 1 : 0,
@@ -507,17 +458,15 @@ class Round {
     if (frozen) {
       return;
     }
-    _advanceSwaps();
-    for (final BeltObject object in _objects) {
-      object.position += laneSpeed(object.lane) * dt;
-      if (object.kind == ObjectKind.chameleon &&
-          !object.switched &&
-          object.position >= config.beltLength * config.chameleonSwitchAt) {
-        object.switched = true;
-        object.color = object.alternateColor ?? object.color;
-      }
+    _advanceCurrents();
+    _movePlayer(dt);
+    _moveFish(dt);
+    _resolveContacts();
+    if (isGameOver) {
+      return;
     }
     _resolveExits();
+    _digest(dt);
     if (isGameOver) {
       return;
     }
@@ -553,7 +502,111 @@ class Round {
     );
   }
 
-  ClassificationResult _scoreCorrect(BeltObject object) {
+  /// Distance at which the player touches [fish], in screen widths.
+  double contactDistance(SwimFish fish) =>
+      (playerRadius + radiusOf(fish)) * 0.78;
+
+  double _distanceTo(SwimFish fish) {
+    final double dx = fish.x - playerX;
+    final double dy = (fish.y - playerY) * aspect;
+    return sqrt(dx * dx + dy * dy);
+  }
+
+  void _movePlayer(double dt) {
+    final double push = currentDirection * config.currentStrength * dt;
+    _targetX = (_targetX + push).clamp(playerRadius, 1 - playerRadius);
+    final double dx = _targetX - playerX;
+    final double dy = (_targetY - playerY) * aspect;
+    final double distance = sqrt(dx * dx + dy * dy);
+    final double reach = config.playerSpeed * dt;
+    if (distance <= reach || distance == 0) {
+      playerX = _targetX;
+      playerY = _targetY;
+    } else {
+      playerX += dx / distance * reach;
+      playerY += dy / distance * reach / aspect;
+    }
+    playerX = playerX.clamp(playerRadius, 1 - playerRadius);
+  }
+
+  void _moveFish(double dt) {
+    final double scroll = beltSpeed;
+    final double push = currentDirection * config.currentStrength;
+    for (final SwimFish fish in _fish) {
+      fish.y += scroll * fish.speedFactor * dt;
+      fish.x += (fish.vx * speedMultiplier + push) * dt;
+      if (fish.kind == ObjectKind.bomb) {
+        // Jellyfish pulse side to side.
+        fish.x += sin(elapsed * 2.2 + fish.id) * 0.05 * dt;
+      }
+      final double r = radiusOf(fish);
+      if (fish.x < r && fish.vx < 0 || fish.x > 1 - r && fish.vx > 0) {
+        fish.vx = -fish.vx;
+      }
+      fish.x = fish.x.clamp(r * 0.5, 1 - r * 0.5);
+      final double? puffed = fish.puffedSize;
+      if (puffed != null &&
+          !fish.puffed &&
+          fish.y >= config.chameleonSwitchAt) {
+        fish.puffed = true;
+        fish.size = max(puffed, playerSize * 1.4);
+      }
+    }
+  }
+
+  void _resolveContacts() {
+    for (final SwimFish fish in List<SwimFish>.of(_fish)) {
+      if (isGameOver) {
+        return;
+      }
+      if (_distanceTo(fish) > contactDistance(fish)) {
+        continue;
+      }
+      final BiteResult? bite = touch(fish);
+      if (bite != null) {
+        bites.add(bite);
+      }
+    }
+  }
+
+  /// Puts a fish right on the player, for the tutorial and for tests. The
+  /// next [touch] or [tick] resolves it.
+  SwimFish? spawnAtPlayer({
+    ObjectColor? color,
+    ObjectKind kind = ObjectKind.normal,
+    double sizeFactor = 0.5,
+  }) {
+    return spawn(
+      color: color,
+      kind: kind,
+      x: playerX,
+      y: playerY,
+      sizeFactor: sizeFactor,
+    );
+  }
+
+  /// Resolves the player touching [fish]: eats it if it is edible, otherwise
+  /// costs a life unless the player is still blinking from the last hit
+  /// ([ignoreGrace] skips that check). Null when nothing happened.
+  BiteResult? touch(SwimFish fish, {bool ignoreGrace = false}) {
+    if (_status != RoundStatus.playing || !_fish.contains(fish)) {
+      return null;
+    }
+    if (edible(fish)) {
+      _fish.remove(fish);
+      return _eat(fish);
+    }
+    if (invulnerable && !ignoreGrace) {
+      return null;
+    }
+    _fish.remove(fish);
+    _registerMistake(
+      event: fish.kind == ObjectKind.bomb ? RoundEvent.bomb : null,
+    );
+    return BiteResult(verdict: BiteVerdict.hurt, fish: fish);
+  }
+
+  BiteResult _eat(SwimFish fish) {
     combo += 1;
     if (combo > bestCombo) {
       bestCombo = combo;
@@ -563,26 +616,34 @@ class Round {
       bestCleanStreak = cleanStreak;
     }
     objectsSorted += 1;
-    _sortedByColor[object.color.index] += 1;
+    _sortedByColor[fish.color.index] += 1;
     var feverStarted = false;
     if (config.feverEvery > 0 && combo % config.feverEvery == 0) {
       _feverUntil = elapsed + config.feverSeconds;
       feversReached += 1;
       feverStarted = true;
     }
-    final bool perfect =
-        object.position >= config.beltLength * config.perfectFrom;
+    final double ratio = fish.size / playerSize;
+    final bool perfect = ratio >= config.perfectRatio;
     if (perfect) {
       perfectSorts += 1;
     }
     _pace.noteCorrect(perfect: perfect);
-    if (object.kind == ObjectKind.coin) {
+    if (fish.kind == ObjectKind.coin) {
       coinsCollected += 1;
     }
+    hunger = min(1, hunger + config.hungerPerBite * (0.6 + ratio.clamp(0, 1)));
+    final int stageBefore = growthStage;
+    playerSize += fish.size * config.growthPerBite;
+    growthStage = (log(playerSize) / ln2).floor();
     final int nextMultiplier = config.combos.multiplierFor(combo);
     var base = config.pointsPerCorrect + (perfect ? config.perfectBonus : 0);
-    if (object.kind == ObjectKind.wild) {
+    if (fish.kind == ObjectKind.wild) {
       base *= config.wildMultiplier;
+    }
+    if (ratio >= 1) {
+      // A frenzy bite of something bigger than you.
+      base *= 2;
     }
     var points = base * nextMultiplier;
     if (feverActive) {
@@ -598,72 +659,107 @@ class Round {
     lastEventMilestone = milestone;
     lastEventPerfect = perfect;
     eventSerial += 1;
-    return ClassificationResult(
-      verdict: ClassificationVerdict.correct,
+    return BiteResult(
+      verdict: BiteVerdict.ate,
+      fish: fish,
       pointsAwarded: points,
-      score: score,
-      lives: lives,
-      roundEnded: false,
       combo: combo,
       multiplier: nextMultiplier,
-      milestone: milestone,
       perfect: perfect,
-      kind: object.kind,
+      milestone: milestone,
       feverStarted: feverStarted,
-      lane: object.lane,
-      position: object.position,
+      grew: growthStage > stageBefore,
     );
   }
 
-  /// Announces a swap when one is due, and makes it when the warning ends.
-  void _advanceSwaps() {
-    if (!swapsActive || activeColors < 2) {
+  void _resolveExits() {
+    final List<SwimFish> gone = _fish
+        .where((SwimFish fish) => fish.y > 1 + radiusOf(fish) * 2)
+        .toList();
+    for (final SwimFish fish in gone) {
+      _fish.remove(fish);
+      if (fish.kind == ObjectKind.bomb) {
+        bombsDodged += 1;
+        _pace.noteDodge();
+        score += config.dodgePoints;
+        lastEvent = RoundEvent.dodged;
+        lastEventMilestone = false;
+        lastEventPerfect = false;
+        eventSerial += 1;
+      }
+    }
+  }
+
+  void _digest(double dt) {
+    if (elapsed < config.safeOpeningSeconds) {
       return;
     }
-    final (ObjectColor, ObjectColor)? pending = _pendingSwap;
-    if (pending != null) {
-      if (elapsed < _swapWarnUntil) {
+    hunger -= dt / config.hungerSeconds;
+    if (hunger <= 0) {
+      hunger = 1;
+      _registerMistake(starved: true);
+    }
+  }
+
+  void _registerMistake({bool starved = false, RoundEvent? event}) {
+    if (_status != RoundStatus.playing) {
+      return;
+    }
+    combo = 0;
+    cleanStreak = 0;
+    lastEventMilestone = false;
+    lastEventPerfect = false;
+    _feverUntil = -1;
+    mistakes += 1;
+    _pace.noteMistake();
+    if (starved) {
+      livesLostToMisses += 1;
+    } else if (event == RoundEvent.bomb) {
+      livesLostToBombs += 1;
+    } else {
+      livesLostToWrongTaps += 1;
+    }
+    _hurtUntil = elapsed + config.hurtGraceSeconds;
+    lives -= 1;
+    if (lives <= 0) {
+      lives = 0;
+      _status = RoundStatus.gameOver;
+      lastEvent = RoundEvent.gameOver;
+    } else {
+      lastEvent = event ?? (starved ? RoundEvent.miss : RoundEvent.wrong);
+    }
+    eventSerial += 1;
+  }
+
+  void _advanceCurrents() {
+    if (!swapsActive) {
+      return;
+    }
+    if (_pendingDirection != 0) {
+      if (elapsed < _warnUntil) {
         return;
       }
-      final int a = _order.indexOf(pending.$1);
-      final int b = _order.indexOf(pending.$2);
-      if (a >= 0 && b >= 0) {
-        _order[a] = pending.$2;
-        _order[b] = pending.$1;
-        swapSerial += 1;
-      }
-      _pendingSwap = null;
+      _currentDirection = _pendingDirection;
+      _pendingDirection = 0;
+      _currentUntil = elapsed + config.currentSeconds;
+      swapSerial += 1;
       final double since = _pace.clock - _swapsStartedAt;
       _nextSwapAt =
           _pace.clock +
           max(config.minSwapGap, config.swapGap - config.swapGapShrink * since);
       return;
     }
-    if (_pace.clock < _nextSwapAt || elapsed < _calmUntil) {
+    if (_pace.clock < _nextSwapAt ||
+        elapsed < _calmUntil ||
+        elapsed < _currentUntil) {
       return;
     }
-    final int first;
-    final int second;
-    if (swapSerial < config.gentleSwaps) {
-      // Neighbors first: the shortest move to follow.
-      first = _random.nextInt(_order.length - 1);
-      second = first + 1;
-    } else {
-      first = _random.nextInt(_order.length);
-      second = (first + 1 + _random.nextInt(_order.length - 1)) % _order.length;
-    }
-    _pendingSwap = (_order[first], _order[second]);
-    _swapWarnUntil = elapsed + config.swapWarningSeconds;
+    _pendingDirection = _random.nextBool() ? 1 : -1;
+    _warnUntil = elapsed + config.swapWarningSeconds;
     swapWarningSerial += 1;
   }
 
   void _noteUnlocks() {
-    for (final ObjectColor color in colors) {
-      if (!_order.contains(color)) {
-        // A new color always arrives on the right.
-        _order.add(color);
-      }
-    }
     for (final DifficultyStep step in _difficulty.fresh) {
       final String? key = noveltyKey(step);
       if (key != null) {
@@ -671,11 +767,7 @@ class Round {
         lastUnlockAnnounced = knownNovelties.add(key);
       }
       if (lastUnlockAnnounced &&
-          (step.colors != null ||
-              step.lanes != null ||
-              step.wave != null ||
-              step.swaps)) {
-        // Only something never seen before stops the belts for a banner.
+          (step.colors != null || step.wave != null || step.swaps)) {
         _freezeLeft = config.unlockFreezeSeconds;
       }
       if (step.colors != null) {
@@ -697,7 +789,6 @@ class Round {
         _forcedKind = step.unlock;
         unlockSerial += 1;
       } else if (step.swaps) {
-        // A few seconds pass before the first swap is even announced.
         lastUnlock = RoundUnlock.swap;
         lastUnlockedKind = null;
         unlockSerial += 1;
@@ -707,8 +798,8 @@ class Round {
     }
   }
 
-  /// Stable name of what [step] adds, such as `color_4` or `lane_2`, or null
-  /// for a step that only changes speed or spawn gap.
+  /// Stable name of what [step] adds, such as `color_4` or `kind_bomb`, or
+  /// null for a step that only changes speed or spawn gap.
   String? noveltyKey(DifficultyStep step) {
     final int? colors = step.colors;
     final int? lanes = step.lanes;
@@ -732,102 +823,61 @@ class Round {
     return null;
   }
 
-  void _resolveExits() {
-    while (!isGameOver) {
-      final BeltObject? current = lead;
-      if (current == null || current.position < config.beltLength) {
-        break;
-      }
-      _objects.remove(current);
-      if (current.kind == ObjectKind.bomb) {
-        bombsDodged += 1;
-        _pace.noteDodge();
-        score += config.dodgePoints;
-        lastEvent = RoundEvent.dodged;
-        lastEventMilestone = false;
-        lastEventPerfect = false;
-        eventSerial += 1;
-        continue;
-      }
-      _registerMistake(exited: true);
-    }
-    if (isGameOver) {
-      _objects.removeWhere(
-        (BeltObject object) => object.position >= config.beltLength,
-      );
-    }
-  }
-
-  void _registerMistake({required bool exited, RoundEvent? event}) {
-    if (_status != RoundStatus.playing) {
-      return;
-    }
-    combo = 0;
-    cleanStreak = 0;
-    lastEventMilestone = false;
-    lastEventPerfect = false;
-    _feverUntil = -1;
-    if (exited && elapsed < _graceUntil) {
-      // Part of the same slip: the combo is gone, the life is not.
-      lastEvent = RoundEvent.miss;
-      eventSerial += 1;
-      return;
-    }
-    mistakes += 1;
-    _pace.noteMistake();
-    if (exited) {
-      livesLostToMisses += 1;
-      _graceUntil = elapsed + config.missGraceSeconds;
-    } else if (event == RoundEvent.bomb) {
-      livesLostToBombs += 1;
-    } else {
-      livesLostToWrongTaps += 1;
-    }
-    lives -= 1;
-    if (lives <= 0) {
-      lives = 0;
-      _status = RoundStatus.gameOver;
-      lastEvent = RoundEvent.gameOver;
-    } else {
-      lastEvent = event ?? (exited ? RoundEvent.miss : RoundEvent.wrong);
-    }
-    eventSerial += 1;
-  }
-
-  ClassificationResult _ignored() {
-    return ClassificationResult.ignored(
-      score: score,
-      lives: lives,
-      roundEnded: isGameOver,
-    );
-  }
-
-  int _nextLane() {
-    if (lanes <= 1) {
-      return 0;
-    }
-    // Lean toward switching so every belt is busy, but not strictly.
-    var lane = _random.nextInt(lanes);
-    if (lane == _lastLane && _random.nextDouble() < 0.65) {
-      lane = (lane + 1 + _random.nextInt(lanes - 1)) % lanes;
-    }
-    _lastLane = lane;
-    return lane;
-  }
-
-  /// One spawn, or a wave of several on different belts at the same moment.
+  /// One fish, or a shoal of small fish of one species side by side.
   void _spawnWave() {
     final int most = wave;
     if (most <= 1 || _random.nextDouble() >= config.waveChance) {
       spawn();
       return;
     }
-    final int count = 2 + _random.nextInt(most - 1);
-    final List<int> free = List<int>.generate(lanes, (int i) => i)
-      ..shuffle(_random);
-    for (var i = 0; i < count && i < free.length; i++) {
-      spawn(lane: free[i]);
+    final int count = 2 + _random.nextInt(most);
+    final ObjectColor color = _nextColor();
+    final double factor = 0.35 + _random.nextDouble() * 0.2;
+    final double radius = playerRadius * factor;
+    final double span = min(0.8, count * radius * 2.6);
+    final double left =
+        radius + _random.nextDouble() * max(0.0, 1 - 2 * radius - span);
+    for (var i = 0; i < count; i++) {
+      spawn(
+        color: color,
+        kind: ObjectKind.normal,
+        x: left + (count == 1 ? 0 : span * i / (count - 1)),
+        y: -0.08 - (i.isEven ? 0 : 0.04),
+        sizeFactor: factor,
+      );
     }
+  }
+
+  double _sizeFactor(ObjectKind kind) {
+    switch (kind) {
+      case ObjectKind.bomb:
+        return 0.9;
+      case ObjectKind.wild:
+        return 0.7;
+      case ObjectKind.coin:
+        return 0.5 + _random.nextDouble() * 0.2;
+      case ObjectKind.chameleon:
+        return 0.5;
+      case ObjectKind.normal:
+        break;
+    }
+    final double chance = elapsed < config.safeOpeningSeconds
+        ? 0
+        : min(
+                config.maxBigFishChance,
+                config.bigFishChance + config.bigFishGrowth * _pace.clock,
+              ) *
+              // A struggling swimmer meets fewer big fish, most of all
+              // right after a hit.
+              min(1.0, _pace.pace) *
+              (1 - 0.6 * _pace.relief);
+    final bool big = _bigInARow < 2 && _random.nextDouble() < chance;
+    if (big) {
+      _bigInARow += 1;
+      return 1.2 + _random.nextDouble() * 1.1;
+    }
+    _bigInARow = 0;
+    return 0.35 + _random.nextDouble() * 0.55;
   }
 
   ObjectKind _nextKind() {
@@ -836,7 +886,7 @@ class Round {
       _forcedKind = null;
       return forced;
     }
-    if (_difficulty.unlocked.isEmpty || _objects.isEmpty) {
+    if (_difficulty.unlocked.isEmpty) {
       return ObjectKind.normal;
     }
     final double roll = _random.nextDouble();
@@ -866,11 +916,5 @@ class Round {
       return color;
     }
     return ObjectColor.values[_random.nextInt(activeColors)];
-  }
-
-  ObjectColor _otherColor(ObjectColor from) {
-    final int count = activeColors;
-    final int shift = 1 + _random.nextInt(count - 1);
-    return ObjectColor.values[(from.index + shift) % count];
   }
 }

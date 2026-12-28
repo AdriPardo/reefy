@@ -2,25 +2,25 @@ import 'package:flutter/painting.dart';
 
 import 'package:reefy/rules/object_color.dart';
 
-/// Playfield colors. Kept apart from the shell palette so the game does not
+/// Playfield colors: a sunlit reef over deep water. Kept apart from the shell palette so the game does not
 /// import Flutter widgets.
 ///
 /// The five sorting colors are picked to stay apart for common color vision
 /// deficiencies, and each one also carries a symbol.
 abstract final class PlayfieldPalette {
-  static const Color ink = Color(0xFF141B3A);
-  static const Color inkDeep = Color(0xFF0B1028);
+  static const Color ink = Color(0xFF0B3A5C);
+  static const Color inkDeep = Color(0xFF04182C);
   static const Color cream = Color(0xFFFFF8EC);
-  static const Color mist = Color(0xFFB9C2E6);
+  static const Color mist = Color(0xFFA9D6E5);
   static const Color coral = Color(0xFFFF5C7A);
   static const Color gold = Color(0xFFFFC93C);
-  static const Color belt = Color(0xFF232C57);
-  static const Color beltStripe = Color(0xFF2F3A6E);
-  static const Color rail = Color(0xFF3D4A8A);
+  static const Color belt = Color(0xFF0E4C6E);
+  static const Color beltStripe = Color(0xFF15608A);
+  static const Color rail = Color(0xFF2A8FB0);
 
   static const List<Color> _fills = <Color>[
     Color(0xFFFF4D5E),
-    Color(0xFF3D8BFF),
+    Color(0xFF4FA8FF),
     Color(0xFFFFC83D),
     Color(0xFF2ED47A),
     Color(0xFFB06CFF),

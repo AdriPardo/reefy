@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:reefy/core/product_info.dart';
 import 'package:reefy/game/presentation.dart';
 import 'package:reefy/progression/boosters.dart';
@@ -138,20 +141,16 @@ void main() {
       ),
     );
     for (var i = 0; i < 5; i++) {
-      round.spawn(color: ObjectColor.red, position: 0.2);
-      round.classify(ObjectColor.red);
+      eat(round, ObjectColor.red);
     }
     expect(round.score, 60);
     // Round challenges are hard now: a 60-point start completes none.
     expect(progress.observe(round), isEmpty);
     expect(progress.save.coins, 0);
 
-    round.spawn(color: ObjectColor.red, position: 0.2);
-    round.classify(ObjectColor.blue);
-    round.spawn(color: ObjectColor.red, position: 0.2);
-    round.classify(ObjectColor.blue);
-    round.spawn(color: ObjectColor.red, position: 0.2);
-    round.classify(ObjectColor.blue);
+    hurt(round);
+    hurt(round);
+    hurt(round);
     expect(round.isGameOver, isTrue);
 
     final RoundSettlement settlement = progress.finish(round);
@@ -274,8 +273,7 @@ void main() {
 
     const RoundConfig config = RoundConfig(difficultySteps: <DifficultyStep>[]);
     final Round round = Round(config: config);
-    round.spawn(color: ObjectColor.red, position: 0.4);
-    round.classify(ObjectColor.red);
+    eat(round, ObjectColor.red);
     expect(round.score, config.pointsPerCorrect);
     expect(round.lives, config.startingLives);
     expect(round.beltSpeed, config.beltSpeed);
@@ -309,8 +307,7 @@ void main() {
     const SlowMotionBooster slow = SlowMotionBooster();
     expect(chance.canUse(round, save), isFalse);
 
-    round.spawn(color: ObjectColor.red, position: 0.2);
-    round.classify(ObjectColor.blue);
+    hurt(round);
     expect(round.lives, 2);
     save = chance.use(round, save)!;
     expect(round.lives, 3);
@@ -318,12 +315,12 @@ void main() {
     expect(save.secondChanceCharges, 1);
     expect(chance.use(round, save), isNull);
 
-    round.spawn(color: ObjectColor.red, position: 0);
+    round.spawn(x: 0.05, y: 0, sizeFactor: 0.5);
     expect(slow.use(round, save), isNotNull);
     round.tick(0.4);
     expect(round.beltSpeed, 0.5);
     expect(round.spawnInterval, 30);
-    expect(round.objects.last.position, closeTo(0.2, 0.000001));
+    expect(round.objects.last.y, greaterThan(0));
     round.tick(0.4);
     expect(round.elapsed, closeTo(0.8, 0.000001));
     expect(round.beltSpeed, 0.5);

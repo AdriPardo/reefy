@@ -32,7 +32,7 @@ class PausePanel extends StatelessWidget {
     return BackdropFilter(
       filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
       child: Material(
-        color: const Color(0xCC0B1028),
+        color: const Color(0xCC04182C),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),

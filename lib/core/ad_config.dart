@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 /// AdMob ids. Release builds use the real units. Debug and profile builds
 /// keep Google's public test units so development never serves real ads.
+/// A release build without its real units shows no ads at all, so a store
+/// build never serves test ads.
 ///
 /// App ids in ios/Runner/Info.plist and
 /// android/app/src/main/AndroidManifest.xml are the real ones. See
@@ -12,8 +14,7 @@ abstract final class AdConfig {
   // Production ad units. Used only in release builds.
   static const String _androidInterstitial = '';
   static const String _androidRewarded = '';
-  static const String _iosInterstitial =
-      '';
+  static const String _iosInterstitial = '';
   static const String _iosRewarded = '';
 
   // Google's public test units. Safe to load as often as you like.
@@ -37,6 +38,10 @@ abstract final class AdConfig {
   static String get rewardedUnit => _ios
       ? _pick(_iosRewarded, testIosRewarded)
       : _pick(_androidRewarded, testAndroidRewarded);
+
+  /// False only in a release build whose production units are still empty:
+  /// then the app skips consent, tracking and every ad request.
+  static bool get ready => !_useRealUnits || !usingTestUnits;
 
   /// True in debug and profile, or when a production id is still missing.
   static bool get usingTestUnits =>

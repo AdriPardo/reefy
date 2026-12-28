@@ -1,15 +1,13 @@
-/// Colors a round can sort.
-///
-/// Declaration order is the left-to-right order of the containers. A round
-/// starts with the first three and unlocks the rest through its difficulty
-/// schedule, so a new color always adds a container on the right.
+/// Fish species colors. A round opens with the first three and the
+/// difficulty schedule adds the rest one at a time.
 enum ObjectColor { red, blue, yellow, green, purple }
 
-/// What an object asks of the player, on top of its color.
+/// What a fish asks of the player, on top of its size.
 ///
-/// - [normal]: tap the container of its color.
-/// - [wild]: any container is correct and scores double.
-/// - [bomb]: do not tap. Letting it leave the belt is the correct play.
-/// - [chameleon]: switches to another color halfway down the belt.
-/// - [coin]: a normal object that also drops one coin when sorted.
+/// - [normal]: eat it if it is smaller than you, dodge it if it is bigger.
+/// - [wild]: a golden fish. Always edible, scores double.
+/// - [bomb]: a jellyfish. Never touch it; letting it pass is the right play.
+/// - [chameleon]: a pufferfish. Small and edible until it puffs up halfway
+///   down the screen, then too big to eat.
+/// - [coin]: a small fish carrying a pearl that drops one coin when eaten.
 enum ObjectKind { normal, wild, bomb, chameleon, coin }

@@ -3,54 +3,55 @@ import 'package:reefy/rules/combo.dart';
 import 'package:reefy/rules/difficulty.dart';
 import 'package:reefy/rules/object_color.dart';
 
-/// Balance for one endless round.
+/// Balance for one swim. Pure data: no Flutter, no Flame.
 ///
-/// Positions along the belt are measured in belt lengths: 0 is the spawn end
-/// and [beltLength] is the classification end. [beltSpeed] and [spawnInterval]
-/// are the opening values. [difficultySteps] replaces them, and adds colors,
-/// a second belt, and special objects, as playing time advances.
-///
-/// A correct sort scores [pointsPerCorrect] times the combo multiplier.
+/// Distances use screen fractions: x is a share of the width, y a share of
+/// the height. Sizes use the player's scale: the player starts at 1.
 class RoundConfig {
   const RoundConfig({
     this.pointsPerCorrect = 10,
     this.startingLives = 3,
-    this.beltLength = 1,
-    this.beltSpeed = 0.28,
-    this.spawnInterval = 1.4,
+    this.beltSpeed = 0.24,
+    this.spawnInterval = 0.95,
     this.combos = defaultComboTable,
     this.difficultySteps = defaultDifficultySteps,
     this.slowMotionFactor = 0.55,
     this.slowMotionSeconds = 6,
     this.openingColors = 3,
-    this.openingLanes = 1,
-    this.laneSpeedFactors = const <double>[1, 1.25, 1.1, 1.35],
-    this.perfectFrom = 0.68,
+    this.perfectRatio = 0.75,
     this.perfectBonus = 5,
     this.wildMultiplier = 2,
     this.dodgePoints = 5,
     this.feverEvery = 15,
     this.feverSeconds = 6,
     this.feverMultiplier = 2,
-    this.chameleonSwitchAt = 0.45,
+    this.chameleonSwitchAt = 0.42,
     this.specialChances = defaultSpecialChances,
     this.pace = PaceConfig.fixed,
     this.speedGrowth = 0.005,
     this.gapGrowth = 0.004,
-    this.minSpawnInterval = 0.4,
-    this.waveChance = 0.4,
+    this.minSpawnInterval = 0.32,
+    this.waveChance = 0.35,
     this.unlockFreezeSeconds = 2.2,
-    this.missGraceSeconds = 1.2,
     this.noveltyGap = 8,
+    this.safeOpeningSeconds = 6,
+    this.bigFishChance = 0.22,
+    this.bigFishGrowth = 0.0022,
+    this.maxBigFishChance = 0.5,
+    this.growthPerBite = 0.06,
+    this.hungerSeconds = 9,
+    this.hungerPerBite = 0.34,
+    this.hurtGraceSeconds = 1.4,
+    this.playerSpeed = 1.9,
     this.firstSwapDelay = 6,
-    this.gentleSwaps = 3,
     this.swapGap = 20,
     this.swapGapShrink = 0.04,
-    this.minSwapGap = 9,
+    this.minSwapGap = 10,
     this.swapWarningSeconds = 2.4,
+    this.currentSeconds = 3.5,
+    this.currentStrength = 0.26,
   }) : assert(pointsPerCorrect >= 0, 'pointsPerCorrect must be >= 0'),
        assert(startingLives > 0, 'startingLives must be positive'),
-       assert(beltLength > 0, 'beltLength must be positive'),
        assert(beltSpeed > 0, 'beltSpeed must be positive'),
        assert(spawnInterval > 0, 'spawnInterval must be positive'),
        assert(
@@ -59,128 +60,101 @@ class RoundConfig {
        ),
        assert(slowMotionSeconds > 0, 'slowMotionSeconds must be positive'),
        assert(openingColors >= 2, 'openingColors must be >= 2'),
-       assert(openingLanes >= 1, 'openingLanes must be >= 1'),
+       assert(hungerSeconds > 0, 'hungerSeconds must be positive'),
        assert(swapWarningSeconds > 0, 'swapWarningSeconds must be positive'),
        assert(minSwapGap > 0, 'minSwapGap must be positive');
 
   final int pointsPerCorrect;
   final int startingLives;
-  final double beltLength;
 
-  /// Opening belt speed, in belt lengths per second, before any step.
+  /// Opening scroll speed, in screen heights per second.
   final double beltSpeed;
 
-  /// Opening seconds between objects after the one that starts the round.
+  /// Opening gap between spawns, in seconds.
   final double spawnInterval;
 
   final ComboTable combos;
   final List<DifficultyStep> difficultySteps;
-
-  /// How fast [difficultySteps] play out, and whether that adapts to the
-  /// player. The default is the plain schedule in real seconds.
   final PaceConfig pace;
 
-  /// Belt speed keeps rising with no ceiling: the scheduled speed is
-  /// multiplied by 1 + [speedGrowth] × seconds of difficulty clock. At the
-  /// default that is ×1.5 after 100 s and ×2 after 200 s.
+  /// Speed grows by this share per second of difficulty clock, forever.
   final double speedGrowth;
 
-  /// The spawn gap shrinks the same way: divided by 1 + [gapGrowth] × clock,
-  /// never below [minSpawnInterval].
+  /// The spawn gap shrinks by this share per second, down to
+  /// [minSpawnInterval].
   final double gapGrowth;
   final double minSpawnInterval;
 
-  /// Once the schedule allows waves, the chance that a spawn puts several
-  /// objects on different belts at once.
+  /// Chance that a spawn is a shoal of several small fish, once unlocked.
   final double waveChance;
 
-  /// When a new color, belt, or wave size arrives, the belts stop, nothing
-  /// spawns, and taps are ignored for this many seconds, so the announcement
-  /// can be read without losing a life.
+  /// How long the reef stops while a brand-new thing is announced.
   final double unlockFreezeSeconds;
 
-  /// After an object escapes and costs a life, further escapes within this
-  /// many seconds clear the combo but cost no life. With several fast belts a
-  /// single slip could otherwise let two or three objects out at once and end
-  /// the round in a blink. Wrong taps always cost a life.
-  final double missGraceSeconds;
-
-  /// Seconds of play (announcement freezes do not count) after something new
-  /// arrives before the next new thing may. A step that comes due sooner
-  /// waits its turn, so novelties never pile up, even when the adaptive pace
-  /// runs the schedule fast. Swap warnings wait for it too.
+  /// Seconds after a novelty before the next one may arrive.
   final double noveltyGap;
 
-  /// The first this-many swaps only trade neighbors. Later swaps may trade
-  /// any two containers.
-  final int gentleSwaps;
+  /// Opening seconds with only edible fish, so the first bite is easy.
+  final double safeOpeningSeconds;
 
-  /// Once a step turns swaps on, the first swap is announced this many
-  /// seconds of difficulty clock after the unlock banner.
-  final double firstSwapDelay;
+  /// Share of plain fish that are bigger than you, growing with the clock up
+  /// to [maxBigFishChance].
+  final double bigFishChance;
+  final double bigFishGrowth;
+  final double maxBigFishChance;
 
-  /// Seconds of difficulty clock between swaps. The gap shrinks by
-  /// [swapGapShrink] for every second since swaps started, never below
-  /// [minSwapGap]. Because it runs on the difficulty clock, a player the
-  /// adaptive pace is slowing down also gets swaps less often.
-  final double swapGap;
-  final double swapGapShrink;
-  final double minSwapGap;
+  /// Share of an eaten fish's size that the player gains.
+  final double growthPerBite;
 
-  /// Real seconds the two containers shake before they trade places. Taps
-  /// still go to the old places during the warning, so it is fair.
-  final double swapWarningSeconds;
+  /// Seconds a full belly lasts. An empty belly costs a life.
+  final double hungerSeconds;
 
-  /// Fraction of the scheduled speed used while slow motion is running.
+  /// Belly refilled by each bite.
+  final double hungerPerBite;
+
+  /// Seconds of invulnerability after a hit.
+  final double hurtGraceSeconds;
+
+  /// Player swim speed toward the finger, in screen widths per second.
+  final double playerSpeed;
+
   final double slowMotionFactor;
   final double slowMotionSeconds;
-
-  /// Colors active at the start, counted from the left of [ObjectColor].
   final int openingColors;
 
-  /// Belts running at the start.
-  final int openingLanes;
-
-  /// Speed multiplier for each lane. A missing entry means 1.
-  final List<double> laneSpeedFactors;
-
-  /// Sorting at or after this fraction of the belt is a "perfect" sort.
-  final double perfectFrom;
-
-  /// Extra base points for a perfect sort, also multiplied by the combo.
+  /// A bite of a fish at least this share of your size is a big bite.
+  final double perfectRatio;
   final int perfectBonus;
-
-  /// Points multiplier for a wild object.
   final int wildMultiplier;
-
-  /// Flat points for letting a bomb leave the belt. Combo is untouched.
   final int dodgePoints;
 
-  /// Fever starts each time the combo reaches a multiple of this number.
   final int feverEvery;
   final double feverSeconds;
   final int feverMultiplier;
 
-  /// Fraction of the belt where a chameleon switches color.
+  /// Pufferfish puff up when they reach this share of the screen height.
   final double chameleonSwitchAt;
 
-  /// Spawn chance of each unlocked special kind. The rest are normal.
   final Map<ObjectKind, double> specialChances;
 
-  /// Seconds an object takes to cross at the opening speed.
-  double get secondsToCross => beltLength / beltSpeed;
+  final double firstSwapDelay;
+  final double swapGap;
+  final double swapGapShrink;
+  final double minSwapGap;
 
-  double laneFactor(int lane) {
-    if (lane < 0 || lane >= laneSpeedFactors.length) {
-      return 1;
-    }
-    return laneSpeedFactors[lane];
-  }
+  /// Warning before a current starts pushing.
+  final double swapWarningSeconds;
+
+  /// How long one current pushes.
+  final double currentSeconds;
+
+  /// Current push in screen widths per second.
+  final double currentStrength;
 }
 
 const Map<ObjectKind, double> defaultSpecialChances = <ObjectKind, double>{
-  ObjectKind.wild: 0.06,
-  ObjectKind.bomb: 0.1,
-  ObjectKind.coin: 0.07,
-  ObjectKind.chameleon: 0.1,
+  ObjectKind.wild: 0.05,
+  ObjectKind.bomb: 0.12,
+  ObjectKind.coin: 0.08,
+  ObjectKind.chameleon: 0.08,
 };

@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+
+import 'swim_helpers.dart';
+
 import 'package:reefy/progression/player_progress.dart';
 import 'package:reefy/rules/difficulty.dart';
-import 'package:reefy/rules/object_color.dart';
 import 'package:reefy/rules/round.dart';
 import 'package:reefy/rules/round_config.dart';
 import 'package:reefy/rules/round_result.dart';
@@ -24,8 +26,7 @@ void main() {
   Round endedRound() {
     final Round round = Round(config: quiet);
     for (var i = 0; i < 3; i++) {
-      round.spawn(color: ObjectColor.red, position: 0.2);
-      round.classify(ObjectColor.blue);
+      hurt(round);
     }
     return round;
   }

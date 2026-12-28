@@ -6,12 +6,12 @@ on:
       privacy_policy_url:
         description: Public https URL of the privacy page
         required: false
-        default: https://reefy-app-5wa.pages.dev/privacy/
+        default: https://reefy-app.pages.dev/privacy/
         type: string
       support_url:
         description: Public https URL of the support page
         required: false
-        default: https://reefy-app-5wa.pages.dev/support/
+        default: https://reefy-app.pages.dev/support/
         type: string
 
 permissions:
