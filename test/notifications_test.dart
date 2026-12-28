@@ -194,7 +194,7 @@ void main() {
         services.reminderCopy = Strings.spanish;
         await services.appPaused();
         expect(push.scheduled, isNotEmpty);
-        expect(push.scheduled.first.title, '¿Otra ronda?');
+        expect(push.scheduled.first.title, '¿Otra partida?');
         await services.appResumed();
         expect(push.scheduled, isEmpty);
       },

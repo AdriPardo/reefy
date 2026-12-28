@@ -1,0 +1,59 @@
+name: CI
+
+# Checks every pull request and push, and builds an Android APK that can be
+# installed on a phone to try the game without any store account. Until the
+# upload keystore exists, the APK is signed with the debug key.
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Analyze, test and build a test APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Install Dart packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build a test APK
+        run: flutter build apk --release --build-number="$GITHUB_RUN_NUMBER"
+
+      - name: Keep the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: reefy-test-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14

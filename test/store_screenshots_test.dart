@@ -126,9 +126,7 @@ void main() {
         _Shot(
           '05_shop',
           s.es ? 'Oferta del día' : 'Deal of the day',
-          s.es
-              ? 'Temas, peces y potenciadores.'
-              : 'Themes, fish and boosters.',
+          s.es ? 'Temas, peces y potenciadores.' : 'Themes, fish and boosters.',
           (WidgetTester tester) async {
             await _boot(tester);
             await tester.tap(find.text(s.shop));

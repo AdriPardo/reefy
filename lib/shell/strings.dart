@@ -55,7 +55,7 @@ class Strings implements ReminderCopy {
   String get beltFrozen => _t('The reef is still.', 'El arrecife está quieto.');
   String get quitWarning => _t(
     'Leaving ends this round. Your coins and progress are saved.',
-    'Si sales, la ronda termina. Tus monedas y tu progreso se guardan.',
+    'Si sales, la partida termina. Tus monedas y tu progreso se guardan.',
   );
   String get settings => _t('Settings', 'Ajustes');
   String get shop => _t('Shop', 'Tienda');
@@ -188,7 +188,7 @@ class Strings implements ReminderCopy {
   }
 
   // Results.
-  String get gameOver => _t('Swim over', 'Fin de la inmersión');
+  String get gameOver => _t('Swim over', 'Fin de la partida');
   String livesLost({
     required int missed,
     required int wrong,
@@ -259,7 +259,7 @@ class Strings implements ReminderCopy {
   String youHave(int count) => _t('You have $count', 'Tienes $count');
   String get secondChanceDetail => _t(
     'Restores one life, once per round.',
-    'Recupera una vida, una vez por ronda.',
+    'Recupera una vida, una vez por partida.',
   );
   String get slowDetail =>
       _t('Slows the sea for a few seconds.', 'Frena el mar unos segundos.');
@@ -269,7 +269,7 @@ class Strings implements ReminderCopy {
   String get removeAdsTitle => _t('Remove ads', 'Quitar anuncios');
   String get removeAdsDetail => _t(
     'No more ads between rounds. Bonus videos stay optional.',
-    'Sin anuncios entre rondas. Los vídeos con premio siguen siendo opcionales.',
+    'Sin anuncios entre partidas. Los vídeos con premio siguen siendo opcionales.',
   );
   String get starterPackTitle => _t('Starter pack', 'Pack de inicio');
   String get boosterCrateTitle => _t('Booster crate', 'Caja de potenciadores');
@@ -347,7 +347,7 @@ class Strings implements ReminderCopy {
 
   // Achievements, titles, weekly missions, and the shop deal.
   String get achievements => _t('Achievements', 'Logros');
-  String get roundChallenges => _t('Round challenges', 'Retos de ronda');
+  String get roundChallenges => _t('Round challenges', 'Retos de partida');
   String get achievementsSubtitle => _t(
     'Lifetime goals in five tiers. Higher tiers give titles.',
     'Metas de por vida en cinco niveles. Los niveles altos dan títulos.',
@@ -408,7 +408,7 @@ class Strings implements ReminderCopy {
         'Dodge $n jellyfish',
         'Esquiva $n medusas',
       ),
-      LifetimeStat.rounds => _t('Play $n rounds', 'Juega $n rondas'),
+      LifetimeStat.rounds => _t('Play $n rounds', 'Juega $n partidas'),
       LifetimeStat.missions => _t('Claim $n missions', 'Recoge $n misiones'),
       LifetimeStat.dailyRuns => _t(
         'Play the daily run $n times',
@@ -421,7 +421,7 @@ class Strings implements ReminderCopy {
       LifetimeStat.looksOwned => _t('Own $n looks', 'Ten $n estilos'),
       LifetimeStat.bestScore => _t(
         'Score $n in one round',
-        'Consigue $n puntos en una ronda',
+        'Consigue $n puntos en una partida',
       ),
       LifetimeStat.bestCombo => _t('Reach a combo of $n', 'Haz un combo de $n'),
       LifetimeStat.coinsEarned => _t(
@@ -536,7 +536,7 @@ class Strings implements ReminderCopy {
       'New weekly missions',
       'Misiones semanales nuevas',
     ),
-    ReminderKind.comeBack1 => _t('One more round?', '¿Otra ronda?'),
+    ReminderKind.comeBack1 => _t('One more round?', '¿Otra partida?'),
     ReminderKind.comeBack3 => _t(
       'The reef misses you',
       'El arrecife te echa de menos',
@@ -552,7 +552,7 @@ class Strings implements ReminderCopy {
         ),
         ReminderKind.leagueClosing => _t(
           'Play a round and climb before the week ends.',
-          'Juega una ronda y sube puestos antes del cierre.',
+          'Juega una partida y sube puestos antes del cierre.',
         ),
         ReminderKind.weeklyMissions => _t(
           'Fresh rewards are waiting for you this week.',
@@ -567,7 +567,7 @@ class Strings implements ReminderCopy {
               : _t('The reef is waiting for you.', 'El arrecife te espera.'),
         ReminderKind.comeBack3 => _t(
           'Your daily reward is waiting. One quick round and done.',
-          'Tu premio diario te espera. Una ronda rápida y listo.',
+          'Tu premio diario te espera. Una partida rápida y listo.',
         ),
         ReminderKind.comeBack7 => _t(
           'Your coins and progress are still here. Come back any time.',
@@ -578,7 +578,7 @@ class Strings implements ReminderCopy {
       _t('Help improve Reefy?', '¿Nos ayudas a mejorar Reefy?');
   String get consentBody => _t(
     'Share anonymous game stats, like how long rounds last. No name, no ads, no tracking. You can change it in Settings.',
-    'Comparte estadísticas anónimas del juego, como cuánto duran las rondas. Sin nombre, sin anuncios y sin rastreo. Puedes cambiarlo en Ajustes.',
+    'Comparte estadísticas anónimas del juego, como cuánto duran las partidas. Sin nombre, sin anuncios y sin rastreo. Puedes cambiarlo en Ajustes.',
   );
   String get consentYes => _t('Yes, share', 'Sí, compartir');
   String get consentNo => _t('No, thanks', 'No, gracias');
@@ -592,7 +592,7 @@ class Strings implements ReminderCopy {
       _t('Help us make Reefy better', 'Ayúdanos a mejorar Reefy');
   String get analyticsPermissionBody => _t(
     'Share anonymous game stats, like how long rounds last, so we can tune the difficulty. No name and no tracking. You can change it in Settings.',
-    'Comparte estadísticas anónimas, como cuánto duran las rondas, para ajustar la dificultad. Sin nombre y sin rastreo. Puedes cambiarlo en Ajustes.',
+    'Comparte estadísticas anónimas, como cuánto duran las partidas, para ajustar la dificultad. Sin nombre y sin rastreo. Puedes cambiarlo en Ajustes.',
   );
   String get notificationsPermissionTitle =>
       _t('Want a heads-up?', '¿Te avisamos?');
@@ -612,7 +612,7 @@ class Strings implements ReminderCopy {
       _t('Show the tutorial again', 'Ver el tutorial otra vez');
   String get tutorialReset => _t(
     'The tutorial will show in your next round.',
-    'El tutorial saldrá en tu próxima ronda.',
+    'El tutorial saldrá en tu próxima partida.',
   );
   String get stats => _t('Your stats', 'Tus números');
   String get gamesPlayed => _t('Rounds played', 'Rondas jugadas');
@@ -646,7 +646,7 @@ class Strings implements ReminderCopy {
       ChallengeKind.scoreWithMistakes =>
         'Consigue $n puntos con ${c.maxMistakes ?? 0} fallo${(c.maxMistakes ?? 0) == 1 ? '' : 's'} como mucho',
       ChallengeKind.gamesPlayed =>
-        n == 1 ? 'Termina una ronda' : 'Termina $n rondas',
+        n == 1 ? 'Termina una partida' : 'Termina $n partidas',
       ChallengeKind.perfectSorts => 'Haz $n bocados grandes en una inmersión',
       ChallengeKind.bombsDodged => 'Esquiva $n medusas en una inmersión',
       ChallengeKind.fevers =>
@@ -658,7 +658,7 @@ class Strings implements ReminderCopy {
             ? 'Aguanta hasta los bancos de peces'
             : n <= 150
             ? 'Aguanta hasta el quinto pez'
-            : 'Aguanta ${n ~/ 60} minutos en una ronda',
+            : 'Aguanta ${n ~/ 60} minutos en una partida',
     };
   }
 
@@ -666,16 +666,16 @@ class Strings implements ReminderCopy {
     final int n = m.target;
     final String color = m.color == null ? '' : colorName(m.color!);
     return switch (m.kind) {
-      MissionKind.playRounds => _t('Play $n rounds', 'Juega $n rondas'),
+      MissionKind.playRounds => _t('Play $n rounds', 'Juega $n partidas'),
       MissionKind.sortTotal => _t('Eat $n fish', 'Cómete $n peces'),
       MissionKind.scoreBest => _t(
         'Score $n in one round',
-        'Consigue $n puntos en una ronda',
+        'Consigue $n puntos en una partida',
       ),
       MissionKind.comboBest => _t('Reach a combo of $n', 'Haz un combo de $n'),
       MissionKind.perfectTotal => _t(
-        'Make $n perfect sorts',
-        'Haz $n perfectos',
+        'Take $n big bites',
+        'Haz $n bocados grandes',
       ),
       MissionKind.dodgeTotal => _t('Let $n bombs pass', 'Deja pasar $n bombas'),
       MissionKind.sortColorTotal => _t(
@@ -684,7 +684,7 @@ class Strings implements ReminderCopy {
       ),
       MissionKind.surviveBest => _t(
         'Last $n seconds in one round',
-        'Aguanta $n segundos en una ronda',
+        'Aguanta $n segundos en una partida',
       ),
       MissionKind.coinsTotal => _t(
         'Eat $n pearl fish',
@@ -706,7 +706,7 @@ class Strings implements ReminderCopy {
   String get notNow => _t('Not now', 'Ahora no');
   String get rankingsOff => _t(
     'Rankings are off. Your rounds stay on this device.',
-    'Los rankings están apagados. Tus rondas se quedan en este dispositivo.',
+    'Los rankings están apagados. Tus partidas se quedan en este dispositivo.',
   );
   String get deleteOnlineData =>
       _t('Delete my online data', 'Eliminar mis datos online');
@@ -730,7 +730,7 @@ class Strings implements ReminderCopy {
   String get leagueTab => _t('League', 'Liga');
   String get weekTab => _t('Week', 'Semana');
   String get allTimeTab => _t('All time', 'Siempre');
-  String get dailyTab => _t('Daily run', 'Ronda diaria');
+  String get dailyTab => _t('Daily run', 'Partida diaria');
   String divisionName(Division d) => switch (d) {
     Division.bronze => _t('Bronze', 'Bronce'),
     Division.silver => _t('Silver', 'Plata'),
@@ -757,8 +757,8 @@ class Strings implements ReminderCopy {
   String get leagueNotJoined => _t(
     'Play a round to join this week\'s league. Your points are the sum of '
         'every round this week.',
-    'Juega una ronda para entrar en la liga de esta semana. Tus puntos son la '
-        'suma de todas tus rondas de la semana.',
+    'Juega una partida para entrar en la liga de esta semana. Tus puntos son la '
+        'suma de todas tus partidas de la semana.',
   );
   String leagueRules(int up, int down) => _t(
     'Top $up move up${down > 0 ? ', bottom $down move down' : ''}. '
@@ -778,7 +778,7 @@ class Strings implements ReminderCopy {
   String get offlineRankings => _t(
     'Rankings need an internet connection. Your rounds still count for '
         'missions and coins.',
-    'Los rankings necesitan conexión. Tus rondas siguen contando para '
+    'Los rankings necesitan conexión. Tus partidas siguen contando para '
         'misiones y monedas.',
   );
   String get retry => _t('Retry', 'Reintentar');
