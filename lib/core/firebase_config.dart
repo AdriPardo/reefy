@@ -2,12 +2,11 @@ import 'package:firebase_core/firebase_core.dart';
 
 /// Keys of the Firebase project, one app per platform.
 ///
-/// REEFY has its own Firebase project (see docs/reefy-launch-setup.md). Until
-/// its keys are pasted here, rankings, leagues, accounts, cloud save,
-/// analytics and push stay off and the game runs fully offline.
+/// REEFY has its own Firebase project, `reefy-game`
+/// (see docs/reefy-launch-setup.md).
 ///
 /// Empty means "not configured": the game does not start Firebase and sends
-/// nothing. Fill each block from the files the Firebase console gives:
+/// nothing. Each block comes from the files the Firebase console gives:
 ///
 /// * iOS, `GoogleService-Info.plist`: `API_KEY`, `GOOGLE_APP_ID`,
 ///   `GCM_SENDER_ID`, `PROJECT_ID`.
@@ -19,18 +18,18 @@ import 'package:firebase_core/firebase_core.dart';
 /// native config files are not needed because the options are passed here.
 abstract final class FirebaseConfig {
   static const FirebaseKeys ios = FirebaseKeys(
-    apiKey: '',
-    appId: '',
-    messagingSenderId: '',
-    projectId: 'reefy-app',
+    apiKey: 'AIzaSyD7SdRD9f_oCFB-07QTxY2126NSJgKJtA0',
+    appId: '1:402729842202:ios:d3d713dd000e4dd3a483a3',
+    messagingSenderId: '402729842202',
+    projectId: 'reefy-game',
     iosBundleId: 'com.reefyapp.game',
   );
 
   static const FirebaseKeys android = FirebaseKeys(
-    apiKey: '',
-    appId: '',
-    messagingSenderId: '',
-    projectId: 'reefy-app',
+    apiKey: 'AIzaSyDPILg1FHtS0cWK73LkCq7I0fI6BaHJomU',
+    appId: '1:402729842202:android:18d6d7f4ec0b9daca483a3',
+    messagingSenderId: '402729842202',
+    projectId: 'reefy-game',
   );
 
   /// Cloud Functions region. Must match `REGION` in backend/functions.

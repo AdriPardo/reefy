@@ -1,24 +1,34 @@
 # Privacy Policy — REEFY
 
-Last updated: 2 December 2026.
+Last updated: 28 December 2026.
 
-REEFY (bundle id `com.reefyapp.game`) is an offline game. This page is the privacy policy for the first App Store release. Host it at a public URL and paste that URL into App Store Connect.
+REEFY (bundle id `com.reefyapp.game`) can be played offline. Rankings, leagues, optional Google or Apple sign-in, ads, analytics and notifications use the network when you choose them. The public policy is `docs/privacy/index.html`, meant to be hosted at `https://reefy-app.pages.dev/privacy/`.
 
 ## Data we collect
 
-We do not collect personal data. The game does not ask for an account. The game shows ads from Google AdMob (see Ads below). Apart from ads, it does not send gameplay, device identifiers, or contact details to us or to anyone else without your consent. The current, complete policy is docs/privacy/index.html.
+The game does not send gameplay, device identifiers or contact details until you opt in.
+
+- **Rankings and leagues (optional).** Joining creates an anonymous Firebase account and sends a user id, a public player name, and each round's stats (score, length, fish eaten, combos, mistakes, jellyfish dodged). Other players see the public name next to the score.
+- **Google or Apple sign-in (optional).** Firebase Auth stores the account email (Apple may hide it) and the name the provider sends. The email is not shown to other players. A cloud copy of progress is kept so it survives a new phone.
+- **Anonymous stats (optional).** If you say yes, Google Analytics for Firebase receives usage events. Name, email and the advertising identifier are not sent.
+- **Ads.** Google AdMob may receive IP address, device model, language, a device or advertising identifier, and ad interactions, after the consent flow (UMP, then ATT on iPhone).
+- **Notifications (optional).** Local reminders stay on the phone. If you allow them, Firebase Cloud Messaging creates an install identifier; league players also store that identifier and language on the account.
+
+You can leave the leagues, turn analytics or notifications off, and delete the online account in Settings → Account, or from `https://reefy-app.pages.dev/delete-account/`.
 
 ## Data stored on your device
 
-The game writes a save file on your device so it can remember coins, scores, challenges, cosmetic choices, and sound settings. That file stays on the device. We cannot read it. Deleting the app deletes the file.
+The game writes a save file on your device so it can remember coins, scores, challenges, cosmetic choices, and sound settings. That file stays on the device unless you sign in and a cloud copy is uploaded. Deleting the app deletes the local file.
 
 ## Ads
 
-REEFY shows Google AdMob ads: rewarded videos you choose to watch (one more life, double coins) and an occasional full-screen ad between rounds. Google receives device data such as the IP address, device model, language, a device or advertising identifier, and ad interactions. In the EEA, UK and Switzerland the game asks for consent with Google's form first (change it in Settings → Ad privacy). On iPhone the game asks for tracking permission; if you decline, Apple's advertising identifier is not used.
+REEFY shows Google AdMob ads: rewarded videos you choose to watch (one more life, double coins) and an occasional full-screen ad between rounds. In the EEA, UK and Switzerland the game asks for consent with Google's form first (change it in Settings → Ad privacy). On iPhone the game asks for tracking permission; if you decline, Apple's advertising identifier is not used.
+
+Until the real AdMob units are in the project, a store build shows no ads. Debug builds use Google's test units.
 
 ## Network
 
-You can play with no network connection; then no ads are shown.
+You can play with no network connection. Then no ads are shown, and rounds played offline do not count for the rankings.
 
 ## Notifications
 
@@ -30,7 +40,7 @@ You can buy coins, bundles and "Remove ads". The App Store or Google Play handle
 
 ## Children
 
-The game does not knowingly collect data from anyone, including children.
+The game is not directed at children under 13 and does not knowingly collect data from them.
 
 ## Changes
 
@@ -38,4 +48,4 @@ This policy is updated before any version that changes what data is shared ships
 
 ## Contact
 
-Use the support link on the App Store product page.
+Use the support link on the App Store or Google Play product page, or `https://reefy-app.pages.dev/support/`.

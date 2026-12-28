@@ -8,10 +8,10 @@ The workflow is `.github/workflows/ios-testflight.yml`. It runs on `macos-latest
 |---|---|
 | Bundle id | `com.reefyapp.game` |
 | Team ID | `2Q5F3SY9XM` |
-| App Store Connect app Apple ID | `6841817894` |
+| App Store Connect app Apple ID | pending — create the app, then set `APP_STORE_APP_ID` if you want Fastlane to use the numeric id |
 | Signing | Manual on CI. One Apple Distribution certificate plus the App Store profile `REEFY App Store`. The Xcode project stays Automatic for a local Mac |
 
-The marketing version stays the version in `pubspec.yaml` (`1.0.5`). The build number is the greater of the latest TestFlight build plus one and the GitHub Actions run number, so a re-run cannot reuse a build that is already on TestFlight.
+The marketing version stays the version in `pubspec.yaml` (`1.0.0`). The build number is the greater of the latest TestFlight build plus one and the GitHub Actions run number, so a re-run cannot reuse a build that is already on TestFlight.
 
 ## Secrets
 
@@ -44,7 +44,7 @@ Two more secrets, created once. Do not commit either value.
 
 ## Before the first green run
 
-1. In App Store Connect, confirm app `6841817894` uses the bundle id `com.reefyapp.game`.
+1. In App Store Connect, create the app with bundle id `com.reefyapp.game` if it does not exist yet.
 2. In Certificates, Identifiers & Profiles, the explicit App ID `com.reefyapp.game` must exist for team `2Q5F3SY9XM`. The first archive creates the distribution profile if the identifier is already there.
 3. App Store Connect → Business → Agreements, Tax, and Banking: the Paid Applications agreement is active. TestFlight refuses uploads without it, including for a free app.
 4. Accept any pending Apple Developer Program license on the account. A pending license makes `xcodebuild` stop.
@@ -104,8 +104,8 @@ The listing lives in `fastlane/metadata` (Spanish `es-ES` is the copy to treat a
 
 | Item | Value |
 |---|---|
-| Name | REEFY: Otra ronda / REEFY: One More Round |
-| Subtitle | `Un juego simple. Otra ronda.` / `A simple game. One more round.` |
+| Name | REEFY: Come, crece, esquiva / REEFY: Eat, Grow, Dodge |
+| Subtitle | `Nada, come peces y crece` / `Swim, eat small fish, grow big` |
 | Category | Games (`GAMES`), subcategories Puzzle (`GAMES_PUZZLE`) and Casual (`GAMES_CASUAL`) |
 | Age rating | `fastlane/metadata/rating.json` answers none to every content question, which is 4+ |
 | Copyright | 2026 Adrián Pardo Moreno |
@@ -166,7 +166,7 @@ In App Store Connect, set the primary language to Spanish (Spain) if it is not a
 Already done in the project:
 
 - Export compliance: `ITSAppUsesNonExemptEncryption` is false
-- Age rating answers are all "none" (4+)
+- Age rating answers are all "none" except advertising, which is on because the game shows ads
 - Screenshots and listing copy for es-ES and en-US
 - Automatic signing for team `2Q5F3SY9XM`, bundle id `com.reefyapp.game`
 - The TestFlight workflow waits until the App Store Connect secrets exist

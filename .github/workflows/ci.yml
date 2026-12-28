@@ -24,12 +24,14 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
+          # Android lint on AGP 9 reads Java 21 bytecode (List.removeLast).
+          # Java 17 fails lintVitalAnalyzeRelease on firebase_core.
           java-version: "21"
 
       - name: Set up Flutter
@@ -52,8 +54,32 @@ jobs:
         run: flutter build apk --release --build-number="$GITHUB_RUN_NUMBER"
 
       - name: Keep the APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reefy-test-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
+
+  backend:
+    name: Backend functions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend/functions
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/functions/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build and test
+        run: npm test

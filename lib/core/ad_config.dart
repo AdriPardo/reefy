@@ -8,14 +8,17 @@ import 'package:flutter/foundation.dart';
 /// build never serves test ads.
 ///
 /// App ids in ios/Runner/Info.plist and
-/// android/app/src/main/AndroidManifest.xml are the real ones. See
-/// docs/admob-setup.md.
+/// android/app/src/main/AndroidManifest.xml are REEFY's real AdMob app ids.
+/// See docs/admob-setup.md.
 abstract final class AdConfig {
   // Production ad units. Used only in release builds.
-  static const String _androidInterstitial = '';
-  static const String _androidRewarded = '';
-  static const String _iosInterstitial = '';
-  static const String _iosRewarded = '';
+  static const String _androidInterstitial =
+      'ca-app-pub-1413290666024098/2355486272';
+  static const String _androidRewarded =
+      'ca-app-pub-1413290666024098/2488394390';
+  static const String _iosInterstitial =
+      'ca-app-pub-1413290666024098/3889105975';
+  static const String _iosRewarded = 'ca-app-pub-1413290666024098/3801476064';
 
   // Google's public test units. Safe to load as often as you like.
   static const String testAndroidInterstitial =

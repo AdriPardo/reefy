@@ -13,7 +13,7 @@ require_relative "asc_key"
 TEAM_ID = "2Q5F3SY9XM"
 BUNDLE_ID = "com.reefyapp.game"
 # REEFY's numeric App Store Connect id, optional: the bundle id is enough to
-# find the app. Never reuse Tangle's id here.
+# find the app. Leave empty until the App Store Connect app exists.
 ASC_APP_ID = ENV.fetch("APP_STORE_APP_ID", "").strip
 # Each locale needs a unique store name (30 characters max). The on-device
 # name stays REEFY. Keep in step with fastlane/metadata/<locale>/name.txt.
