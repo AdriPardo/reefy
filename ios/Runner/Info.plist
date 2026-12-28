@@ -44,8 +44,8 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>GADApplicationIdentifier</key>
-	<!-- Google sample AdMob iOS app id. Replace with REEFY's real id before serving production ads. -->
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<!-- REEFY's AdMob iOS app id. -->
+	<string>ca-app-pub-1413290666024098~7611682381</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Your choice lets REEFY show ads that fit you better. The game stays free either way.</string>
 	<key>SKAdNetworkItems</key>
